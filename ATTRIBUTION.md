@@ -21,9 +21,18 @@ are bundled.
 
 ## Fonts
 
-SoundCraft bundles no font files. It uses the default fonts shipped inside the `egui` crate
-(Ubuntu-Light: Ubuntu Font Licence 1.0; Hack: MIT; Noto Emoji: OFL-1.1; emoji-icon-font: MIT)
-and, at runtime, the operating system's own UI fonts when available (never redistributed).
+SoundCraft ships one font file, for the web build only. Everything else is the default fonts
+shipped inside the `egui` crate (Ubuntu-Light: Ubuntu Font Licence 1.0; Hack: MIT; Noto Emoji:
+OFL-1.1; emoji-icon-font: MIT) and, at runtime, the operating system's own UI fonts when available
+(never redistributed).
+
+The browser cannot reach the operating system's fonts, and egui's bundled faces carry no Han
+glyphs, so a Simplified Chinese interface would draw boxes. `assets/fonts/NotoSansSC-SoundCraftSubset.ttf`
+is therefore compiled into the web build alone (`crates/ui-egui/src/fonts.rs`): a subset of the
+Noto Sans SC variable font, pinned at weight 400 and reduced with fontTools to the UI glyph set
+(the zh-Hans catalog, GB 2312 level-1 common characters, ASCII, Latin-1 letters and the UI's
+punctuation, arrows and triangles; about 1.1 MiB). It is SIL Open Font License 1.1 — see
+`assets/fonts/OFL.txt`. Native builds never embed it and keep drawing with system fonts.
 
 ## Bundled egui font icons
 
@@ -39,6 +48,8 @@ here. The subset uses default_fonts; the parent face uses monochrome_emoji_fonts
 
 | Path | Author | Source | License |
 |---|---|---|---|
+| `assets/fonts/NotoSansSC-SoundCraftSubset.ttf` | Google LLC / Noto Project Authors | Noto Sans SC variable font, subset to the UI glyph set and pinned at weight 400 (generated with fontTools by `docs/i18n/tools/subset_web_font.py`) | SIL Open Font License 1.1 (`assets/fonts/OFL.txt`) |
+| `assets/fonts/OFL.txt` | Noto Project Authors / SIL | SIL Open Font License 1.1 text | OFL-1.1 |
 | `assets/app-icon/icon.svg` | Aetherion Nation, for Atelier | original: the hidden sun behind a waveform, drawn as SVG (`assets/app-icon/README.md`) | MIT OR Apache-2.0 |
 | `packaging/macos/dmg/` (all files) | Atelier Frequency contributors (Aetherion Nation); layout and `generate.py` by @XusBadia (upstream) | original (Atelier Frequency's DMG window background, written by `atelier-background.py` from the app icon with text outlined from Archivo and Geist Mono, OFL-1.1; and the Finder layout; see `packaging/macos/dmg/README.md`) | MIT OR Apache-2.0 |
 | `assets/app-icon/soundcraft-1024.png` | Aetherion Nation, for Atelier | original, rendered from `icon.svg` with cairosvg and Pillow | MIT OR Apache-2.0 |
@@ -46,4 +57,8 @@ here. The subset uses default_fonts; the parent face uses monochrome_emoji_fonts
 | `assets/app-icon/soundcraft.icns` | Aetherion Nation, for Atelier | original, rendered from `icon.svg` with cairosvg and Pillow | MIT OR Apache-2.0 |
 | `assets/app-icon/soundcraft.ico` | Aetherion Nation, for Atelier | original, rendered from `icon.svg` with cairosvg and Pillow | MIT OR Apache-2.0 |
 | `assets/app-icon/hicolor/` | Aetherion Nation, for Atelier | original, rendered from `icon.svg` with cairosvg and Pillow (16–512 px PNGs and the scalable SVG) | MIT OR Apache-2.0 |
+| `assets/app-icon/soundcraft-nightly.png` | Aetherion Nation, for Atelier | original: a copy of the matching stable Atelier Frequency render (no separate Nightly art) | MIT OR Apache-2.0 |
+| `assets/app-icon/soundcraft-nightly-macos-512.png` | Aetherion Nation, for Atelier | original: a copy of the matching stable Atelier Frequency render (no separate Nightly art) | MIT OR Apache-2.0 |
+| `assets/app-icon/soundcraft-nightly.icns` | Aetherion Nation, for Atelier | original: a copy of the matching stable Atelier Frequency render (no separate Nightly art) | MIT OR Apache-2.0 |
+| `assets/app-icon/soundcraft-nightly.ico` | Aetherion Nation, for Atelier | original: a copy of the matching stable Atelier Frequency render (no separate Nightly art) | MIT OR Apache-2.0 |
 | `docs/images/` | SoundCraft contributors | screenshots of SoundCraft rendered from the synthesised demo session | MIT OR Apache-2.0 |
