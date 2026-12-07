@@ -46,11 +46,11 @@ pub struct Headless {
 }
 
 /// What a `ui.*` method answers headless.
-const NEEDS_APP: &str = "needs the open SoundCraft window: open SoundCraft and turn on the ArtCraft Launcher's \
+const NEEDS_APP: &str = "needs the open Atelier Frequency window: open Atelier Frequency and turn on Atelier Gate's \
 Settings › AI agents switch, then run plain `soundcraft-cli mcp`";
 /// The same for plain `mcp`'s headless session, which looked for the window and found none.
-const NO_WINDOW: &str = "needs the open SoundCraft window, and this session has none: open SoundCraft and turn on \
-the ArtCraft Launcher's Settings › AI agents switch, or start `soundcraft-cli mcp --when-closed launch`";
+const NO_WINDOW: &str = "needs the open Atelier Frequency window, and this session has none: open Atelier Frequency and turn on \
+Atelier Gate's Settings › AI agents switch, or start `soundcraft-cli mcp --when-closed launch`";
 
 impl Headless {
     pub fn new(engine: Engine) -> Self {

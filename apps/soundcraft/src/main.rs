@@ -204,9 +204,9 @@ fn agents(ctx: &egui::Context, dir: Option<std::path::PathBuf>, control_port: Op
     let save_dir = dir.clone();
     let save: soundcraft_ui_egui::agents::SaveFn = Box::new(move |settings| match &save_dir {
         Some(dir) => cli::write_settings(dir, settings).map_err(|e| format!("couldn't save the agent settings: {e}")),
-        None => Err("SoundCraft has no settings folder, so the agent settings can't be saved".into()),
+        None => Err("Atelier Frequency has no settings folder, so the agent settings can't be saved".into()),
     });
-    let app = format!("SoundCraft {}", env!("SOUNDCRAFT_BUILT_VERSION"));
+    let app = format!("Atelier Frequency {}", env!("SOUNDCRAFT_BUILT_VERSION"));
     let scope_dir = dir.clone();
     let scope: soundcraft_ui_egui::agents::ScopeFn = Box::new(move |folders| agent_scope(folders, scope_dir.as_deref()));
     let agents = soundcraft_ui_egui::agents::Agents::new(dir, app, switch, settings, save, scope);

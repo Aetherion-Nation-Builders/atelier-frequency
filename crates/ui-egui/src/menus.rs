@@ -546,7 +546,7 @@ fn agent_settings(app: &mut SoundApp, p: &Value) -> Result<Value, String> {
     }
     match app.agents_mut() {
         Some(agents) => agents.command(p),
-        None => Err("this window doesn't take agents: the ArtCraft Launcher lets agents into a Stable SoundCraft window".into()),
+        None => Err("this window doesn't take agents: Atelier Gate lets agents into a Stable Atelier Frequency window".into()),
     }
 }
 

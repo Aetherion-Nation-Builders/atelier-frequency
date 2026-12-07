@@ -272,7 +272,7 @@ impl Backend for Live {
         match self.live.current() {
             Some(Route::Window(w)) => lock(&w).describe(),
             Some(Route::Headless(h)) => lock(&h).describe(),
-            None => format!("the open {APP_NAME} window while the ArtCraft Launcher's switch lets agents in, otherwise headless"),
+            None => "the open Atelier Frequency window while Atelier Gate's switch lets agents in, otherwise headless".to_owned(),
         }
     }
 }
