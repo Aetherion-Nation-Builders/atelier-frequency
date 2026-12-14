@@ -108,6 +108,8 @@ where things are.
 - **Fast:** a parallel mix engine, copy-on-write undo, and a UI that holds 120 frames per second
   with seventy-odd tracks playing.
 
+Tracks and Groups, Clips, MIDI Editor, Memory Locations, and Undo History use movable panels. Edit and Mix retain separate arrangements; Clips and MIDI Editor belong to Edit. Transport, plug-in, and specialist utility windows retain their existing hosts. Drag a panel header to a target edge or another header. Its context menu offers Float Panel, Move Panel to Group, and Close Panel; the tab group's menu adds Float Tab Group and Close Tab Group. Existing panel toggles reopen panels at their saved location; Reset Panel Layout restores the app layout. Floating panels remain inside the current app window.
+
 ## Getting started
 
 Download a build from the [releases page](https://github.com/storytold/soundcraft/releases), or build
@@ -128,7 +130,7 @@ cd apps/soundcraft-web && trunk serve --release   # then open http://127.0.0.1:8
 ```
 
 Useful shortcuts: <kbd>Space</kbd> play/stop, <kbd>⌘</kbd><kbd>=</kbd> Mix/Edit,
-<kbd>F1</kbd>–<kbd>F4</kbd> edit modes, <kbd>F5</kbd>–<kbd>F10</kbd> tools, <kbd>⌘</kbd><kbd>E</kbd>
+<kbd>F1</kbd>–<kbd>F4</kbd> edit modes, <kbd>F5</kbd>–<kbd>F9</kbd> tools, <kbd>⌘</kbd><kbd>6</kbd> Pencil, <kbd>⌘</kbd><kbd>E</kbd>
 separate, <kbd>⌘</kbd><kbd>D</kbd> duplicate, <kbd>Enter</kbd> new marker, <kbd>⌘</kbd><kbd>⇧</kbd><kbd>N</kbd>
 new tracks. **Setup › Keyboard Shortcuts** lists them all.
 
@@ -195,11 +197,14 @@ soundcraft --demo --control 7801 &
 soundcraft-cli app --port 7801 transport.play
 soundcraft-cli app --port 7801 ui.screenshot '{"path":"shot.png"}'
 
-# Give Claude a DAW.
-claude mcp add soundcraft -- soundcraft-cli mcp --demo
-
-# Or keep the agent to some folders (reads and writes are separate roots).
-soundcraft-cli mcp --automation-read-root DIR --automation-write-root DIR
+# MCP: install the CLI, then add it to your agent tool's MCP client config as a stdio
+# server; the client starts it as below (use the absolute path if it isn't on PATH).
+cargo install --path apps/soundcraft-cli --locked
+# In the open window: let agents in ("Let AI agents use this window" on Preferences > AI Agents;
+# with the suite's AI-MCP flag, Atelier Gate's AI agents switch), then register
+#   /absolute/path/to/soundcraft-cli mcp
+# Headless, the agent's files kept to two folders (reads and writes are separate roots):
+#   soundcraft-cli mcp --automation-read-root DIR --automation-write-root DIR
 ```
 
 See [`docs/cli.md`](docs/cli.md) for the command-line tool (subcommands, exit codes, environment
@@ -239,8 +244,11 @@ and layering checks and the WebAssembly build.
 SoundCraft is **pre-alpha**: it covers 94 % of the incumbent's menu items (measured), about 70 % of
 its features by presence, and is roughly 40 % of the way to replacing it for real work: record,
 edit, mix and bounce work end to end, but choosing an audio interface and buffer size,
-recording MIDI from a controller and session interchange (AAF/OMF) are still missing, and those
-are the alpha checklist.
+recording MIDI from a controller and broader session interchange remain on the alpha checklist.
+[Desktop-only AAF audio import](docs/file-format-parity.md) supports external PCM WAV or selected
+tracks with embedded packed PCM. When a composition uses embedded audio, its external WAV tracks
+are unavailable for import. AAF export, OMF import/export and native Pro Tools session (.ptx)
+exchange are unavailable.
 
 **Translations:** the Brazilian Portuguese (`pt-BR`) catalog is **100 % complete** for every fixed
 UI string found in the current source — menus, dialogs and buttons, tooltips (including those

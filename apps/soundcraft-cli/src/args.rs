@@ -208,10 +208,11 @@ pub(crate) struct AppArgs {
 
 /// Serve MCP on stdin and stdout
 ///
-/// Plain `mcp` works in the open SoundCraft window while the ArtCraft Launcher's Settings › AI
-/// agents switch lets agents in, and otherwise in an in-process engine (headless). While SoundCraft
-/// is closed, a call follows the choice on Preferences › AI Agents (start SoundCraft, work headless
-/// in the agent folders, or say SoundCraft isn't running) unless --when-closed overrides it. In the
+/// Plain `mcp` works in the open Atelier Frequency window while it lets agents in (Let AI agents use this window on
+/// Preferences › AI Agents; with the suite's AI-MCP flag, Atelier Gate's Settings › AI
+/// agents switch instead), and otherwise in an in-process engine (headless). While Atelier Frequency is
+/// closed and agents are let in, a call follows the choice on Preferences › AI Agents (start Atelier Frequency, work headless
+/// in the agent folders, or say Atelier Frequency isn't running) unless --when-closed overrides it. In the
 /// window, files stay inside the agent folders set on that page.
 ///
 /// The automation roots confine every file the agent's commands read (open, import, presets) and
