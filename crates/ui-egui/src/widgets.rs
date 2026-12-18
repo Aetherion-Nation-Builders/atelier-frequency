@@ -230,26 +230,14 @@ pub fn icon_button(ui: &mut Ui, size: egui::Vec2, icon: &str, on: bool, tip: &st
     resp.on_hover_text(tip)
 }
 
-/// A compact close/delete button whose cross is painted, not typeset.
+/// A compact close/delete button: craft-ui's icon button with the shared close icon.
 ///
-/// U+2715 is missing from egui 0.37's bundled proportional face (and from the shared fallback set
-/// until the symbol font lands), so this control must not depend on a text glyph. `label` is both
-/// the accessible name and the tooltip.
-pub fn close_button(ui: &mut Ui, label: &str) -> Response {
-    let t = Tokens::current();
-    let label = crate::localization::text(label);
-    let size = Vec2::splat(ui.spacing().interact_size.y.max(14.0));
-    let style = IconButtonStyle {
-        normal: ButtonVisuals { fill: Color32::TRANSPARENT, stroke: Stroke::NONE, icon: t.text_dim },
-        hovered: ButtonVisuals { fill: t.button_hi, stroke: Stroke::new(1.0, t.button_border), icon: t.text },
-        pressed: Some(ButtonVisuals { fill: shade(t.button_hi, -0.1), stroke: Stroke::new(1.0, t.button_border), icon: t.text }),
-        selected: ButtonVisuals { fill: t.button, stroke: Stroke::new(1.0, t.button_border), icon: t.text },
-        corner_radius: CornerRadius::same(3),
-        focus_stroke: Stroke::new(1.0, t.accent),
-    };
-    IconButton::new(label, size, &style)
-        .show(ui, |ui, r, tint| icons::draw(ui.painter(), r.shrink(size.x * 0.28), "close", tint))
-        .on_hover_text(label)
+/// The cross is a drawn icon, not a typeset U+2715, which egui's bundled face lacks. `label` is the accessible name;
+/// craft-ui shows it as the tooltip of a button that paints no text. The translated label stays borrowed, so a long
+/// list of these allocates nothing per frame.
+pub fn close_button(ui: &mut Ui, label: &'static str) -> Response {
+    use craft_ui::contract::{Props as _, Show as _};
+    craft_ui::buttons::IconButton::new(craft_behavior::IconId::new("close")).label(crate::localization::text(label)).show(ui).response
 }
 
 /// Square text toggle used for S / M / I / record etc.
@@ -462,7 +450,7 @@ pub(crate) fn focus_ring_colors(t: &Tokens) -> [Color32; 2] {
 
 /// A two-tone keyboard-focus outline drawn just outside `r`, for small controls whose surroundings change between
 /// light and dark (a clip light sits between a panel and a meter body).
-fn focus_ring(p: &Painter, r: Rect) {
+pub(crate) fn focus_ring(p: &Painter, r: Rect) {
     let [outer, inner] = focus_ring_colors(&Tokens::current());
     p.rect_stroke(r.expand(1.0), 0.0, Stroke::new(1.0, inner), StrokeKind::Outside);
     p.rect_stroke(r.expand(2.0), 0.0, Stroke::new(1.0, outer), StrokeKind::Outside);
@@ -956,22 +944,59 @@ mod tests {
         (h, at)
     }
 
-    /// Close/delete controls are painted crosses with an accessible name, not a glyph that depends
-    /// on a font family covering U+2715.
+    /// A harness with the craft-ui runtime installed, as the app has it.
+    fn runtime<'a, S>(app: impl FnMut(&mut egui::Ui, &mut S) + 'a, state: S) -> Harness<'a, S> {
+        Harness::builder().with_context_setup(crate::framework::install_headless).build_ui_state(app, state)
+    }
+
+    /// Close/delete controls are drawn crosses named by their action, not a glyph that depends on a font family
+    /// covering U+2715; a click runs the action once.
     #[test]
     fn a_close_button_is_a_named_clickable_icon() {
-        let mut h = Harness::new_ui_state(
-            |ui, clicked: &mut bool| {
+        let mut h = runtime(
+            |ui, clicks: &mut u32| {
                 if super::close_button(ui, "Delete marker").clicked() {
-                    *clicked = true;
+                    *clicks += 1;
                 }
             },
-            false,
+            0,
         );
         h.run();
+        assert!(h.query_by_label("close").is_none(), "the icon's own name is not what a screen reader hears");
         h.get_by_role_and_label(egui::accesskit::Role::Button, "Delete marker").click();
         h.run();
-        assert!(*h.state(), "the painted close control dispatches its command");
+        assert_eq!(*h.state(), 1, "one click runs the action once");
+    }
+
+    /// Tab reaches each close button in turn, moving egui's focus, and Space or Enter runs the focused one only.
+    #[test]
+    fn close_buttons_work_from_the_keyboard() {
+        use egui_kittest::kittest::NodeT;
+        let mut h = runtime(
+            |ui, hit: &mut Vec<&'static str>| {
+                for name in ["Delete marker", "Delete note"] {
+                    if super::close_button(ui, name).clicked() {
+                        hit.push(name);
+                    }
+                }
+            },
+            Vec::new(),
+        );
+        h.run();
+        h.key_press(egui::Key::Tab);
+        h.run();
+        let marker = h.get_by_role_and_label(egui::accesskit::Role::Button, "Delete marker");
+        assert!(marker.accesskit_node().is_focused());
+        assert!(!marker.accesskit_node().is_disabled(), "a screen reader hears the button as enabled");
+        h.key_press(egui::Key::Space);
+        h.run();
+        assert_eq!(*h.state(), ["Delete marker"], "Space runs the focused button only");
+        h.key_press(egui::Key::Tab);
+        h.run();
+        assert!(h.get_by_role_and_label(egui::accesskit::Role::Button, "Delete note").accesskit_node().is_focused(), "Tab moves on");
+        h.key_press(egui::Key::Enter);
+        h.run();
+        assert_eq!(*h.state(), ["Delete marker", "Delete note"]);
     }
 
     /// The compact visible label of a selector is an abbreviation; the full meaning it shows on
@@ -1319,5 +1344,93 @@ mod selector_visual_regressions {
                 assert_eq!(drawn, focused, "lit: {clip}, focused: {focused}");
             }
         }
+    }
+}
+
+/// True while the keyboard is opening `resp`'s context menu: Shift+F10 pressed on it this frame, or a menu
+/// it opened that has not yet handed the focus to its first item. A click on `resp` then is an Enter or
+/// Space typed right behind the menu key, meant for the menu, so the control should not act on it.
+pub fn context_menu_by_key(resp: &Response) -> bool {
+    let ctx = &resp.ctx;
+    let pending = egui::Popup::default_response_id(resp).with("focus_first");
+    let menu_key = |e: &egui::Event| matches!(e, egui::Event::Key { key: egui::Key::F10, pressed: true, modifiers, .. } if modifiers.matches_logically(egui::Modifiers::SHIFT));
+    (resp.has_focus() && ctx.input(|i| i.events.iter().any(menu_key))) || ctx.data(|d| d.get_temp::<bool>(pending)).unwrap_or(false)
+}
+
+/// Whether `id` is a widget of the menu on `layer`, or of a submenu that menu (or one of its submenus) opened.
+fn in_menu(ctx: &egui::Context, layer: egui::LayerId, id: egui::Id) -> bool {
+    ctx.viewport(|v| {
+        let widgets = &v.this_pass.widgets;
+        let mut layers = vec![layer];
+        let mut i = 0;
+        while let Some(&l) = layers.get(i) {
+            if widgets.get_layer(l).any(|w| w.id == id) {
+                return true;
+            }
+            let subs: Vec<egui::Id> = widgets.get_layer(l).map(|w| egui::containers::menu::SubMenu::id_from_widget_id(w.id)).collect();
+            let opened: Vec<egui::LayerId> = widgets.layer_ids().filter(|s| subs.contains(&s.id) && !layers.contains(s)).collect();
+            layers.extend(opened);
+            i += 1;
+        }
+        false
+    })
+}
+
+/// A right-click menu on `resp` that the keyboard opens too: Shift+F10 while `resp` has the focus.
+/// Opened that way it sits below the control and its first item takes the focus, so Enter or Space
+/// chooses it and Tab walks on through the rest. When a menu that had the focus closes, by Escape or by
+/// choosing an item, the focus goes back to `resp` unless something else has taken it, or `give_back` is
+/// false: pass false while a dialog the menu opened is up, so the control behind it takes no keys; the
+/// dialog gives the focus back when it closes.
+pub fn context_menu(resp: &Response, give_back: bool, add_contents: impl FnOnce(&mut Ui)) {
+    let ctx = &resp.ctx;
+    let popup_id = egui::Popup::default_response_id(resp);
+    let keyed = context_menu_by_key(resp);
+    let by_key = resp.has_focus() && ctx.input_mut(|i| i.consume_key(egui::Modifiers::SHIFT, egui::Key::F10));
+    if by_key {
+        egui::Popup::open_id(ctx, popup_id);
+    }
+    let mut popup = egui::Popup::context_menu(resp);
+    if keyed {
+        // An Enter or Space that reached `resp` before the menu took the focus does not close the menu.
+        popup = popup.open_memory(None);
+    }
+    // A menu the pointer opened stays where it was clicked; one the keyboard opened has no such point.
+    if egui::Popup::is_id_open(ctx, popup_id) && egui::Popup::position_of_id(ctx, popup_id).is_none() {
+        popup = popup.anchor(resp.rect);
+    }
+    // `resp` registered for the focus before the menu existed, so moving the focus "next" finds nothing after it,
+    // and a menu's first frame takes no input: on its first frame that does, its first enabled item takes the focus.
+    let pending = popup_id.with("focus_first");
+    let focus_inside = popup_id.with("focus_inside");
+    if by_key {
+        ctx.data_mut(|d| d.insert_temp(pending, true));
+    }
+    let Some(shown) = popup.show(add_contents) else {
+        ctx.data_mut(|d| d.remove::<bool>(pending));
+        // Escape clears the focus as it closes the menu, and a chosen item's focus dies with the menu:
+        // give it back to the control the menu belongs to.
+        if let Some(item) = ctx.data(|d| d.get_temp::<egui::Id>(focus_inside)) {
+            ctx.data_mut(|d| d.remove::<egui::Id>(focus_inside));
+            if give_back && ctx.memory(|m| m.focused()).is_none_or(|f| f == item) {
+                ctx.memory_mut(|m| m.request_focus(resp.id));
+            }
+        }
+        return;
+    };
+    let menu = shown.response.layer_id;
+    if ctx.data(|d| d.get_temp::<bool>(pending)).unwrap_or(false) {
+        let first = ctx.viewport(|v| {
+            v.this_pass.widgets.get_layer(menu).find(|w| w.id != shown.response.id && w.enabled && w.sense.is_focusable()).map(|w| w.id)
+        });
+        if let Some(first) = first {
+            ctx.memory_mut(|m| m.request_focus(first));
+            ctx.data_mut(|d| d.remove::<bool>(pending));
+        }
+    }
+    if let Some(f) = ctx.memory(|m| m.focused())
+        && in_menu(ctx, menu, f)
+    {
+        ctx.data_mut(|d| d.insert_temp(focus_inside, f));
     }
 }
