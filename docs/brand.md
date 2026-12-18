@@ -44,8 +44,8 @@ catalog below.
 
 ## Translations
 
-Upstream's catalogs (`crates/ui-egui/locales/<lang>/mod.rs`, Brazilian Portuguese so far) are
+Upstream's catalogs (`crates/ui-egui/locales/<lang>/mod.rs`: Brazilian Portuguese, Spanish, French and Simplified Chinese) are
 keyed by SoundCraft's English strings and stay untouched. Our renamed strings have their own rows
-in `crates/ui-egui/locales/pt-BR/brand.rs`, looked up first (`crates/ui-egui/src/localization.rs`,
-module `pt_br`). When a rebrand changes a localized string, add its row there; when upstream adds
+in `crates/ui-egui/locales/<lang>/brand.rs`, looked up first (`crates/ui-egui/src/localization.rs`,
+one wrapper module per language). When a rebrand changes a localized string, add its row there; when upstream adds
 a language, add a `brand.rs` for it, translated from meaning.

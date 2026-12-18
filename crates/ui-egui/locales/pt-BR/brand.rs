@@ -8,6 +8,7 @@
 pub(super) fn translate(source: &str) -> Option<&'static str> {
     Some(match source {
         "Atelier Frequency" => "Atelier Frequency",
+        "Atelier Frequency Nightly" => "Atelier Frequency Nightly",
         "About Atelier Frequency" => "Sobre o Atelier Frequency",
         "Atelier Frequency Preferences" => "Preferências do Atelier Frequency",
         "Atelier Frequency Session" => "Sessão do Atelier Frequency",
@@ -17,6 +18,7 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
             "A estação de trabalho de áudio digital da Nação. Construída sobre o SoundCraft, da equipe ArtCraft."
         }
         "Join the Nation" => "Junte-se à Nação",
+        "Updated by Atelier Gate." => "Atualizado pelo Atelier Gate.",
         "Use Reconnect audio device in Setup › Playback Engine, or restart Atelier Frequency." => {
             "Use Reconectar dispositivo de áudio em Configurar › Mecanismo de reprodução, ou reinicie o Atelier Frequency."
         }
@@ -33,8 +35,9 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     /// Our keys, as written above.
-    const KEYS: [&str; 11] = [
+    const KEYS: [&str; 13] = [
         "Atelier Frequency",
+        "Atelier Frequency Nightly",
         "About Atelier Frequency",
         "Atelier Frequency Preferences",
         "Atelier Frequency Session",
@@ -42,6 +45,7 @@ mod tests {
         "Atelier Frequency failed to start: {}",
         "The Nation's digital audio workstation. Built on SoundCraft by the ArtCraft team.",
         "Join the Nation",
+        "Updated by Atelier Gate.",
         "Use Reconnect audio device in Setup › Playback Engine, or restart Atelier Frequency.",
         "Atelier Frequency hit an internal error (see the log). Your changes were autosaved: save them, then restart Atelier Frequency.",
         "Atelier Frequency hit an internal error (see the log). Restart Atelier Frequency to be safe.",
