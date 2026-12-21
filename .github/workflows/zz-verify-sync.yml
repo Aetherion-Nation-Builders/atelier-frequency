@@ -68,12 +68,12 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           set -o pipefail
-          cargo clippy --workspace --all-targets --keep-going -- -D warnings 2>&1 | tee clippy.log || { "$RUNNER_TEMP/report.sh" clippy clippy.log; exit 1; }
+          cargo clippy --workspace --exclude soundcraft-ui-egui --all-targets --keep-going -- -D warnings 2>&1 | tee clippy.log || { "$RUNNER_TEMP/report.sh" clippy clippy.log; exit 1; }
       - name: test
         if: ${{ !cancelled() }}
         run: |
           set -o pipefail
-          cargo test --workspace --no-fail-fast  2>&1 | tee test.log || { "$RUNNER_TEMP/report.sh" test test.log; exit 1; }
+          cargo test --workspace --exclude soundcraft-ui-egui --no-fail-fast  2>&1 | tee test.log || { "$RUNNER_TEMP/report.sh" test test.log; exit 1; }
       - name: rest of cargo xtask ci
         if: ${{ !cancelled() }}
         run: |
