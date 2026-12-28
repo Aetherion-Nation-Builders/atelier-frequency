@@ -7,7 +7,7 @@ pub(super) fn about(app: &mut SoundApp, ctx: &egui::Context) {
         return;
     }
     let tab_id = egui::Id::unique("about_tab");
-    egui::Window::new(crate::localization::text("About Atelier Frequency"))
+    let shown = egui::Window::new(crate::localization::text("About Atelier Frequency"))
         .id(egui::Id::unique("About SoundCraft"))
         .open(&mut open)
         .default_size(vec2(820.0, 420.0))
@@ -44,6 +44,7 @@ pub(super) fn about(app: &mut SoundApp, ctx: &egui::Context) {
                 }
             }
         });
+    super::escape::window(ctx, &shown, &mut open);
     app.ui.show_about = open;
 }
 
@@ -52,7 +53,7 @@ pub(super) fn session_info(app: &mut SoundApp, ctx: &egui::Context) {
     if !open {
         return;
     }
-    egui::Window::new(crate::localization::text("Session Info"))
+    let shown = egui::Window::new(crate::localization::text("Session Info"))
         .id(egui::Id::unique("Session Info"))
         .open(&mut open)
         .default_size(vec2(480.0, 360.0))
@@ -62,5 +63,6 @@ pub(super) fn session_info(app: &mut SoundApp, ctx: &egui::Context) {
                 ui.label(egui::RichText::new(text).font(mono(11.0)));
             });
         });
+    super::escape::window(ctx, &shown, &mut open);
     app.ui.show_session_info = open;
 }
