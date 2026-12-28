@@ -1013,9 +1013,36 @@ pub(super) fn feed_meter(d: &mut MeterDisplay, peak: [f32; 2], peaks: &[f32], gr
     d.gr = if gr > d.gr { gr } else { d.gr * fall };
 }
 
+/// Fold one reading of each insert's gain reduction into a strip's meter: down at once, back at the rate of the levels.
+pub(super) fn feed_insert_gr(d: &mut MeterDisplay, fresh: &[f32], dt: f32) {
+    let fall = 10f32.powf(-26.0 * dt / 20.0);
+    for (i, shown) in d.insert_gr.iter_mut().enumerate() {
+        let v = fresh.get(i).copied().filter(|v| v.is_finite()).unwrap_or(0.0);
+        *shown = if v > *shown { v } else { (*shown * fall).max(v) };
+        if *shown < 0.02 {
+            *shown = 0.0;
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{MeterDisplay, feed_meter};
+    use super::{MeterDisplay, feed_insert_gr, feed_meter};
+
+    #[test]
+    fn each_insert_keeps_its_own_gain_reduction_and_settles_back() {
+        let mut d = MeterDisplay::default();
+        feed_insert_gr(&mut d, &[0.0, 6.0, 2.0], 0.05);
+        assert_eq!(d.insert_gr.get(..3), Some(&[0.0, 6.0, 2.0][..]));
+        feed_insert_gr(&mut d, &[0.0, 1.0, 2.0], 0.05);
+        let second = d.insert_gr.get(1).copied().unwrap_or_default();
+        assert!(second > 1.0 && second < 6.0, "it falls back, not drops: {second}");
+        assert_eq!(d.insert_gr.get(2).copied(), Some(2.0), "another insert's reading stays its own");
+        for _ in 0..60 {
+            feed_insert_gr(&mut d, &[], 0.05);
+        }
+        assert!(!d.is_moving(), "a stopped meter comes to rest");
+    }
 
     /// A save can leave out something of its own too, such as an import whose file is gone.
     #[test]

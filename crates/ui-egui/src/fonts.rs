@@ -339,7 +339,23 @@ pub fn definitions(system_fonts: bool) -> FontDefinitions {
     if let Some(symbols) = load(SYMBOLS, "", None, system_fonts) {
         add_fallback(&mut fonts, "system-symbols", symbols);
     }
+    add_faces(&mut fonts);
     fonts
+}
+
+/// The type of Atelier's plugin faces (`panels/face.rs`): Barlow for labels and values, Marcellus for names and large
+/// readings. Both are under the OFL (`assets/fonts/OFL-Barlow.txt`, `OFL-Marcellus.txt`).
+const FACE_LABEL: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/fonts/Barlow-Medium.ttf"));
+const FACE_NAME: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/fonts/Marcellus-Regular.ttf"));
+
+/// Adds the faces' two families, each with the interface's own fonts behind it for the letters it lacks.
+fn add_faces(fonts: &mut FontDefinitions) {
+    let behind = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
+    for (family, bytes) in [(crate::panels::FACE_LABEL_FAMILY, FACE_LABEL), (crate::panels::FACE_NAME_FAMILY, FACE_NAME)] {
+        fonts.font_data.insert(family.into(), Arc::new(FontData::from_static(bytes)));
+        let stack = std::iter::once(family.to_string()).chain(behind.iter().cloned()).collect();
+        fonts.families.insert(FontFamily::Name(family.into()), stack);
+    }
 }
 
 /// Gives the context [`definitions`] through the framework runtime, which keeps its font providers and layout memory in

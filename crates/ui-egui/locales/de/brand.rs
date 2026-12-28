@@ -29,6 +29,9 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Atelier Frequency hit an internal error (see the log). Restart Atelier Frequency to be safe." => {
             "In Atelier Frequency ist ein interner Fehler aufgetreten (siehe Protokoll). Starte Atelier Frequency sicherheitshalber neu."
         }
+        // The compressor's face.
+        "Gain reduction" => "Pegelreduktion",
+        "Limiting" => "Limiter aktiv",
         _ => return None,
     })
 }
@@ -36,7 +39,7 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     /// Our keys, as written above.
-    const KEYS: [&str; 13] = [
+    const KEYS: [&str; 15] = [
         "Atelier Frequency",
         "Atelier Frequency Nightly",
         "About Atelier Frequency",
@@ -50,6 +53,8 @@ mod tests {
         "Use Reconnect audio device in Setup › Playback Engine, or restart Atelier Frequency.",
         "Atelier Frequency hit an internal error (see the log). Your changes were autosaved: save them, then restart Atelier Frequency.",
         "Atelier Frequency hit an internal error (see the log). Restart Atelier Frequency to be safe.",
+        "Gain reduction",
+        "Limiting",
     ];
 
     #[test]

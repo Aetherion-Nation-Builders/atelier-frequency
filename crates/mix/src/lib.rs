@@ -1556,6 +1556,7 @@ impl MixEngine {
                     }
                 }
                 strip.gr = 0.0;
+                strip.insert_gr = [0.0; soundcraft_model::INSERT_SLOTS];
                 for (i, ins) in t.mixer.inserts.iter().enumerate() {
                     if let (Some(ins), Some(Some(slot))) = (ins, strip.plugins.get_mut(i))
                         && slot.plays(ins)
@@ -1568,6 +1569,9 @@ impl MixEngine {
                             strip.failures.record(i);
                         } else {
                             age = age.delayed(ran.latency);
+                            if let Some(own) = strip.insert_gr.get_mut(i) {
+                                *own = ran.gain_reduction_db;
+                            }
                             if strip.gr == 0.0 {
                                 strip.gr = ran.gain_reduction_db;
                             }
@@ -1581,6 +1585,7 @@ impl MixEngine {
                 copy_with_gain(&[level, ramp], clock, 0..frames, f32::INFINITY, &strip.buf, &mut self.main);
                 let m = self.meters.entry(t.id).or_default();
                 m.measure(&self.main, frames, strip.gr);
+                m.insert_gain_reduction_db = strip.insert_gr;
                 m.plugin_failures = strip.failures;
                 m.late = Late { fader: clock.late(), ..Late::default() };
             }
@@ -1834,6 +1839,7 @@ impl MixEngine {
         let frames = blk.frames;
         let m = self.meters.entry(t.id).or_default();
         m.measure(&strip.buf, frames, strip.gr);
+        m.insert_gain_reduction_db = strip.insert_gr;
         m.raise(&strip.input_level);
         m.plugin_failures = strip.failures;
         if strip.direct_monitor {

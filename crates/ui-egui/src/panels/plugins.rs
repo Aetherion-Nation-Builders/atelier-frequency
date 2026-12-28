@@ -79,17 +79,25 @@ pub(super) fn plugin_windows(app: &mut SoundApp, ctx: &egui::Context) {
         };
         let eq = !instrument && ins.plugin == super::eq_panel::PLUGIN;
         let size = if eq { super::eq_panel::WINDOW } else { egui::vec2(width, 300.0) };
+        // Atelier: a plugin with a face of its own (`face.rs`) shows that instead of the list.
+        let face = super::face::Face::of(&ins.plugin).filter(|_| !instrument);
+        let size = face.map_or(size, super::face::Face::size);
         let first = egui::Rect::from_min_size(egui::pos2(ctx.content_rect().width() - 380.0, 120.0), size);
-        let mut window = egui::Window::new(format!("{place} · {} · {role_name}", info.name))
+        let title = format!("{place} · {} · {role_name}", info.name);
+        let title = if face.is_some() { super::face::Face::title(title) } else { title.into() };
+        let mut window = egui::Window::new(title)
             .id(window_id(at))
             .open(&mut open)
-            .default_width(width)
+            .default_width(face.map_or(width, |_| size.x))
             .default_pos(clear_of_slot_panel(ctx, first));
         // EQ 7-Band has every control on show, so its window opens wide enough for them, and stays so when it takes the
         // place of a smaller one; a screen with less room scrolls them.
         if eq {
             let room = ctx.content_rect().size() - egui::vec2(24.0, 60.0);
             window = window.min_width(super::eq_panel::WINDOW.x.min(room.x)).default_height(super::eq_panel::WINDOW.y.min(room.y));
+        }
+        if let Some(face) = face {
+            window = face.window(window, ctx);
         }
         // A window that just opened keeps clear of the Insert Plugin panel for its first passes, in which it grows to its
         // contents. Later it stays where the user puts it. The reusable window now showing another plugin starts out
@@ -122,8 +130,12 @@ pub(super) fn plugin_windows(app: &mut SoundApp, ctx: &egui::Context) {
                 collapsing.store(ctx);
             }
         }
-        let shown = window.show(ctx, |ui| {
+        let [ink, dim] = face.map_or([Tokens::current().text, Tokens::current().text_dim], super::face::Face::inks);
+        let body = |ui: &mut Ui| {
             ui.horizontal(|ui| {
+                if face.is_some() {
+                    super::face::nameplate(ui, info);
+                }
                 let mut kept = role == Role::Kept;
                 let toggle = ui.checkbox(&mut kept, crate::localization::text("Keep this window"));
                 // Every plugin window has this toggle: its name also says which window it is.
@@ -155,7 +167,7 @@ pub(super) fn plugin_windows(app: &mut SoundApp, ctx: &egui::Context) {
                 }
                 // Bypass and presets act on insert slots.
                 if !instrument {
-                    ui.label(egui::RichText::new(&ins.preset).color(Tokens::current().text_dim));
+                    ui.label(egui::RichText::new(&ins.preset).color(dim));
                     let label = crate::localization::text(if ins.bypass { "BYPASSED" } else { "Bypass" });
                     let bypass = ui.button(label);
                     bypass.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), ins.bypass, label));
@@ -249,7 +261,11 @@ pub(super) fn plugin_windows(app: &mut SoundApp, ctx: &egui::Context) {
             });
             if let Some(said) = refusal {
                 // In the theme's text colour, which reads in every theme; the words say it is a refusal.
-                ui.label(egui::RichText::new(said).color(Tokens::current().text).strong());
+                ui.label(egui::RichText::new(said).color(ink).strong());
+            }
+            if let Some(face) = face {
+                super::face::show(app, ui, face, &at_param, info, &ins);
+                return;
             }
             if super::eq_panel::shows(&at_param) {
                 super::eq_panel::eq_panel(app, ui, &at_param, info, &ins.params);
@@ -329,7 +345,8 @@ pub(super) fn plugin_windows(app: &mut SoundApp, ctx: &egui::Context) {
                     }
                 });
             });
-        });
+        };
+        let shown = if face.is_some() { super::face::Face::show(ctx, window, body) } else { window.show(ctx, body) };
         super::escape::window(ctx, &shown, &mut open);
         // Focus moved only if the window's body was drawn; otherwise the next frame tries again.
         let body_drawn = shown.as_ref().is_some_and(|w| w.inner.is_some());

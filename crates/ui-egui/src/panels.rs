@@ -12,6 +12,8 @@ mod clips;
 mod color_palette;
 mod eq_graph;
 mod eq_panel;
+mod face;
+pub(crate) use face::{LABEL_FAMILY as FACE_LABEL_FAMILY, NAME_FAMILY as FACE_NAME_FAMILY};
 pub(crate) mod escape;
 mod history;
 pub(crate) mod keyboard_shortcuts;
