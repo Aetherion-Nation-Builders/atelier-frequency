@@ -36,6 +36,24 @@ deliberate pass.
 Still upstream's name, to be done in later passes: the `<software>` tag in exported MusicXML
 (`crates/engine/src/score.rs`), the CLI's parity report wording, and the `docs/` manuals.
 
+## Plugin faces
+
+The compressor and the 7-band EQ have Atelier's own faces in place of upstream's parameter list: brushed-gold and dark
+knobs, and the app icon's hidden sun as the gain reduction meter. They live in `crates/ui-egui/src/panels/face.rs` and
+`face/` (`metal.rs` draws, `controls.rs` edits, one file per face). Upstream's files only ask for them, so on a sync keep
+these lines of ours and take upstream's for the rest:
+
+| File | Ours |
+|---|---|
+| `crates/ui-egui/src/panels/plugins.rs` | the `face` lines in `plugin_windows`; `value_field`, `Entry` and `Edges` are `pub(super)` |
+| `crates/ui-egui/src/panels/plugin_view.rs` | `eq_view` takes the gain range and returns what the plot did |
+| `crates/ui-egui/src/framework.rs` | `root.sizes`: a taller graph |
+| `crates/ui-egui/src/fonts.rs` | `add_faces`: Barlow and Marcellus |
+| `crates/mix/src/{meter,strip,lib}.rs`, `crates/ui-egui/src/{lib,app/audio,app/playback}.rs` | each insert's own gain reduction, for the meter |
+
+`face/controls.rs` repeats what `plugins.rs` does with a typed or scrubbed value; when upstream changes that, bring the
+change over. To give another plugin a face, add it to `Face` and draw it with the same parts.
+
 ## Renaming the product
 
 Search the tree for the name in string literals

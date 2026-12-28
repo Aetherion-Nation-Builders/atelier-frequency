@@ -121,11 +121,12 @@ impl SoundApp {
         let mode = if light { craft_theme::Mode::Light } else { craft_theme::Mode::Dark };
         // SoundCraft zooms with Cmd/Ctrl+scroll itself, so a smooth Ctrl+wheel stays a wheel event. craft-ui's widgets
         // take SoundCraft's own theme, so they draw with its colours in both modes.
-        let root = RootEnv::new()
+        let mut root = RootEnv::new()
             .library_theme(crate::theme::shared_theme())
             .mode(mode)
             .scale(Scale::new(self.extra.applied_scale()))
             .ctrl_wheel_pinch(false);
+        root.sizes = crate::panels::face_sizes();
         let mut commands = CommandInput::new().overrides(command_overrides());
         if let Some(catalog) = crate::palette::catalog(mac) {
             commands = commands.catalog(catalog);

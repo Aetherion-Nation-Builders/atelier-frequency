@@ -82,7 +82,7 @@ mod threads;
 use automation::{copy_with_gain, pan_at, pan_segment, send_level, transport_at, volume_level};
 pub use instances::{INSTRUMENT_SLOT, InstanceSpec, NewInstance, PluginFailures, PreparedInstance, create_instance, instance_specs, is_third_party};
 pub use live_midi::{LiveMidi, MAX_MIDI_PORTS, MAX_OWNERS, MONITOR_ARMED_INPUT, MidiPorts, midi_port_bit, midi_thru, monitors_armed_input};
-pub use meter::StripMeter;
+pub use meter::{INSERTS as METERED_INSERTS, StripMeter};
 use midi::sync_sample;
 pub use midi::{delayed_tick, rtp_delay};
 pub use offline::{
@@ -761,6 +761,7 @@ impl MixEngine {
     fn route_strip(&mut self, t: &Track, strip: &mut Strip, pos: Samples, frames: usize) {
         let m = self.meters.entry(t.id).or_default();
         m.measure(&strip.buf, frames, strip.gr);
+        m.insert_gain_reduction_db = strip.insert_gr;
         m.plugin_failures = strip.failures;
         let src_fmt = strip_format(t, strip.buf.len());
         let law = self.pan_law;

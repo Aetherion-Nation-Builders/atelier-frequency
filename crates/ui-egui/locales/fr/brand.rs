@@ -28,6 +28,16 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
         "Atelier Frequency hit an internal error (see the log). Restart Atelier Frequency to be safe." => {
             "Atelier Frequency a subi une erreur interne (détails dans le journal). Relancez Atelier Frequency par prudence."
         }
+        // The plugin faces.
+        "Low" => "Grave",
+        "Low mid" => "Bas médium",
+        "Mid" => "Médium",
+        "High mid" => "Haut médium",
+        "High" => "Aigu",
+        "Gain reduction" => "Réduction de gain",
+        "Limiting" => "Limitation active",
+        "Range ±{db} dB" => "Plage ±{db} dB",
+        "A band is past 12 dB, so the graph shows the whole range" => "Une bande dépasse 12 dB : le graphique affiche toute la plage",
         _ => return None,
     })
 }
@@ -35,7 +45,7 @@ pub(super) fn translate(source: &str) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     /// Our keys, as written above.
-    const KEYS: [&str; 13] = [
+    const KEYS: [&str; 22] = [
         "Atelier Frequency",
         "Atelier Frequency Nightly",
         "About Atelier Frequency",
@@ -49,6 +59,15 @@ mod tests {
         "Use Reconnect audio device in Setup › Playback Engine, or restart Atelier Frequency.",
         "Atelier Frequency hit an internal error (see the log). Your changes were autosaved: save them, then restart Atelier Frequency.",
         "Atelier Frequency hit an internal error (see the log). Restart Atelier Frequency to be safe.",
+        "Low",
+        "Low mid",
+        "Mid",
+        "High mid",
+        "High",
+        "Gain reduction",
+        "Limiting",
+        "Range ±{db} dB",
+        "A band is past 12 dB, so the graph shows the whole range",
     ];
 
     #[test]

@@ -81,6 +81,11 @@ fn window_sliders(h: &Harness<'_, SoundApp>, window: Id) -> Vec<Rect> {
     rails
 }
 
+/// The knob (or slider) of the parameter called `name`.
+fn knob(h: &Harness<'_, SoundApp>, name: &str) -> Rect {
+    h.get_by_role_and_label(Role::Slider, name).rect()
+}
+
 /// The plug-in's parameters that its window shows as sliders, in order.
 fn slider_params(plugin: &str) -> Vec<&'static ParamInfo> {
     soundcraft_dsp::plugin_info(plugin).unwrap().params.iter().filter(|p| p.choices.is_empty()).collect()
@@ -98,7 +103,6 @@ fn plugin_window_sliders_move_a_tenth_as_far_with_ctrl_held() {
     let kick = app.engine.session().track_by_name("Kick").unwrap().id;
     app.ui.plugin_windows = vec![(kick, 0)];
     let mut h = harness(app);
-    let rails = window_sliders(&h, Id::unique(("plugin", kick.0, 0usize)));
     let params = slider_params("eq_7band");
     assert_eq!((params[0].id, params[2].id), ("input_gain", "hpf_freq"));
     for i in [0, 2] {
@@ -107,7 +111,8 @@ fn plugin_window_sliders_move_a_tenth_as_far_with_ctrl_held() {
         let read = move |h: &Harness<'_, SoundApp>| f64::from(p.to_normalized(insert_param(h, kick, 0, p) as f32));
         let others = |h: &Harness<'_, SoundApp>| params.iter().filter(|o| o.id != p.id).map(|o| insert_param(h, kick, 0, o)).collect::<Vec<_>>();
         let before = others(&h);
-        assert_tenth(p.name, plain_and_fine(&mut h, rails[i], &read), 0.08..=0.12);
+        let rail = knob(&h, p.name);
+        assert_tenth(p.name, plain_and_fine(&mut h, rail, &read), 0.08..=0.12);
         assert_eq!(others(&h), before, "dragging {} moved another parameter", p.name);
     }
 }
@@ -118,11 +123,11 @@ fn the_control_key_alone_also_gives_a_fine_drag_on_a_plugin_slider() {
     let kick = app.engine.session().track_by_name("Kick").unwrap().id;
     app.ui.plugin_windows = vec![(kick, 0)];
     let mut h = harness(app);
-    let rails = window_sliders(&h, Id::unique(("plugin", kick.0, 0usize)));
     let p = slider_params("eq_7band")[0];
+    let rail = knob(&h, p.name);
     let read = move |h: &Harness<'_, SoundApp>| insert_param(h, kick, 0, p);
-    let plain = drag(&mut h, rails[0], 30.0, Modifiers::NONE, &read);
-    let fine = drag(&mut h, rails[0], 30.0, Modifiers::CTRL, &read);
+    let plain = drag(&mut h, rail, 30.0, Modifiers::NONE, &read);
+    let fine = drag(&mut h, rail, 30.0, Modifiers::CTRL, &read);
     assert_tenth(p.name, (plain, fine), 0.08..=0.12);
 }
 
@@ -155,12 +160,12 @@ fn pressing_and_releasing_ctrl_during_a_drag_keeps_the_value_of_a_logarithmic_sl
     let kick = app.engine.session().track_by_name("Kick").unwrap().id;
     app.ui.plugin_windows = vec![(kick, 0)];
     let mut h = harness(app);
-    let rails = window_sliders(&h, Id::unique(("plugin", kick.0, 0usize)));
     let p = slider_params("eq_7band")[2];
+    let rail = knob(&h, p.name);
     assert_eq!(p.id, "hpf_freq");
     let read = move |h: &Harness<'_, SoundApp>| f64::from(p.to_normalized(insert_param(h, kick, 0, p) as f32));
-    let plain = drag(&mut h, rails[2], 30.0, Modifiers::NONE, &read);
-    toggle_ctrl_during_a_drag(&mut h, p.name, rails[2], plain, &read);
+    let plain = drag(&mut h, rail, 30.0, Modifiers::NONE, &read);
+    toggle_ctrl_during_a_drag(&mut h, p.name, rail, plain, &read);
 }
 
 #[test]
@@ -192,8 +197,7 @@ fn a_small_ctrl_drag_at_the_low_end_of_a_log_slider_moves_the_value() {
     app.engine.end_merge();
     app.ui.plugin_windows = vec![(kick, 1)];
     let mut h = harness(app);
-    let rails = window_sliders(&h, Id::unique(("plugin", kick.0, 1usize)));
-    let from = rails[2].left_center() + vec2(1.0, 0.0);
+    let from = knob(&h, attack.name).left_center() + vec2(1.0, 0.0);
     hold(&mut h, Modifiers::COMMAND);
     move_to(&mut h, from);
     press(&mut h, from, true, Modifiers::COMMAND);

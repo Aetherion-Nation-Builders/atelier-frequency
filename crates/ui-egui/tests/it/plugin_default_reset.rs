@@ -66,6 +66,11 @@ fn window_sliders(h: &Harness<'_, SoundApp>, window: Id) -> Vec<Rect> {
     rails
 }
 
+/// The knob (or slider) of the parameter called `name`.
+fn knob(h: &Harness<'_, SoundApp>, name: &str) -> Rect {
+    h.get_by_role_and_label(Role::Slider, name).rect()
+}
+
 fn param(plugin: &str, id: &str) -> &'static ParamInfo {
     soundcraft_dsp::plugin_info(plugin).unwrap().params.iter().find(|p| p.id == id).unwrap()
 }
@@ -113,7 +118,7 @@ fn alt_click_returns_a_plugin_window_slider_to_its_default_in_one_undo_step() {
     let (mut h, kick) = kick_eq();
     let input = param("eq_7band", "input_gain");
     assert_ne!(input.default, 6.0);
-    let rail = window_sliders(&h, Id::unique(("plugin", kick.0, 0usize)))[0];
+    let rail = knob(&h, input.name);
     let steps = undo_steps(&h);
     alt_press(&mut h, near_left(rail), 0.0);
     assert_eq!(insert_param(&h, kick, 0, input), input.default, "Alt-click did not return Input to its default");
@@ -126,7 +131,7 @@ fn alt_click_returns_a_plugin_window_slider_to_its_default_in_one_undo_step() {
 fn alt_drag_leaves_a_plugin_window_slider_where_it_is() {
     let (mut h, kick) = kick_eq();
     let input = param("eq_7band", "input_gain");
-    let rail = window_sliders(&h, Id::unique(("plugin", kick.0, 0usize)))[0];
+    let rail = knob(&h, input.name);
     let steps = undo_steps(&h);
     alt_press(&mut h, near_left(rail), 40.0);
     assert_eq!(insert_param(&h, kick, 0, input), 6.0, "an Alt-drag moved Input");
@@ -152,7 +157,7 @@ fn alt_click_returns_a_plugin_window_choice_to_its_default_without_opening_the_l
 fn alt_pressed_during_a_drag_holds_the_value_and_the_drag_goes_on_from_there() {
     let (mut h, kick) = kick_eq();
     let input = param("eq_7band", "input_gain");
-    let from = window_sliders(&h, Id::unique(("plugin", kick.0, 0usize)))[0].center();
+    let from = knob(&h, input.name).center();
     move_to(&mut h, from);
     press(&mut h, from, true, Modifiers::NONE);
     let pressed = insert_param(&h, kick, 0, input);
@@ -189,9 +194,10 @@ fn kick_compressor_attack() -> (Harness<'static, SoundApp>, TrackId, f32) {
 }
 
 fn compressor_attack_rail(h: &Harness<'_, SoundApp>, kick: TrackId) -> Rect {
-    let params = soundcraft_dsp::plugin_info("compressor").unwrap().params;
-    let index = params.iter().filter(|p| p.choices.is_empty()).position(|p| p.id == "attack").unwrap();
-    window_sliders(h, Id::unique(("plugin", kick.0, 1usize)))[index]
+    let area = h.ctx.memory(|m| m.area_rect(Id::unique(("plugin", kick.0, 1usize)))).unwrap();
+    let rail = knob(h, param("compressor", "attack").name);
+    assert!(area.contains_rect(rail), "Attack stands outside the compressor's window");
+    rail
 }
 
 #[test]

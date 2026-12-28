@@ -67,6 +67,8 @@ pub(crate) struct Strip {
     pub(crate) clips_played: bool,
     pub(crate) muted: bool,
     pub(crate) gr: f32,
+    /// Each insert's gain reduction in the last block, dB.
+    pub(crate) insert_gr: [f32; crate::meter::INSERTS],
     /// The static fader level (dB) the previous block ended on, so a fader move between blocks
     /// ramps across the next block instead of stepping. `None` before the first block and while
     /// volume automation drives the fader.
@@ -187,6 +189,7 @@ impl Strip {
             clips_played: false,
             muted: false,
             gr: 0.0,
+            insert_gr: [0.0; crate::meter::INSERTS],
             fader_db: None,
             clip_fx: HashMap::new(),
             clipbuf: Vec::new(),
@@ -489,6 +492,7 @@ fn render_instrument(s: &Session, t: &Track, strip: &mut Strip, live: &LiveInput
 fn run_inserts(t: &Track, strip: &mut Strip, blk: Block, transport: &Transport, input_age: SignalAge) {
     let Block { pos, frames, .. } = blk;
     let mut gr = 0.0f32;
+    strip.insert_gr = [0.0; crate::meter::INSERTS];
     let inst_latency = strip.instrument.as_ref().filter(|i| !i.failed).map_or(0, |i| i.plugin.latency());
     let mut latency = inst_latency;
     let mut send_age = input_age.delayed(inst_latency);
@@ -507,8 +511,12 @@ fn run_inserts(t: &Track, strip: &mut Strip, blk: Block, transport: &Transport, 
         let declared_latency = slot.plugin.latency();
         latency = latency.saturating_add(declared_latency);
         send_age = send_age.delayed(declared_latency);
+        let own = slot.plugin.gain_reduction_db();
+        if let Some(g) = strip.insert_gr.get_mut(i) {
+            *g = own;
+        }
         if gr == 0.0 {
-            gr = slot.plugin.gain_reduction_db();
+            gr = own;
         }
     }
     strip.gr = gr;

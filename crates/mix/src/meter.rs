@@ -1,5 +1,8 @@
 use super::instances::PluginFailures;
 
+/// How many insert slots a strip's meter follows: a strip's ten, A to J.
+pub const INSERTS: usize = 10;
+
 /// Peak meter values for one strip (linear, per channel). [`MixEngine`] measures one block; a
 /// realtime host folds blocks together with [`StripMeter::accumulate`] so a reader polling less
 /// often than blocks arrive sees the highest peak since it last looked, not just the latest block.
@@ -11,6 +14,8 @@ pub struct StripMeter {
     pub peaks: Vec<f32>,
     /// Gain reduction of the first dynamics insert, dB.
     pub gain_reduction_db: f32,
+    /// Gain reduction of each insert, dB: 0 for one that takes none away.
+    pub insert_gain_reduction_db: [f32; INSERTS],
     pub plugin_failures: PluginFailures,
 }
 
@@ -20,6 +25,7 @@ impl StripMeter {
         self.peak = o.peak;
         self.peaks.clone_from(&o.peaks);
         self.gain_reduction_db = o.gain_reduction_db;
+        self.insert_gain_reduction_db = o.insert_gain_reduction_db;
         self.plugin_failures = o.plugin_failures;
     }
 
@@ -40,6 +46,9 @@ impl StripMeter {
             }
         }
         self.gain_reduction_db = max_level(self.gain_reduction_db, o.gain_reduction_db);
+        for (g, h) in self.insert_gain_reduction_db.iter_mut().zip(o.insert_gain_reduction_db) {
+            *g = max_level(*g, h);
+        }
         self.plugin_failures = o.plugin_failures;
     }
 
@@ -49,6 +58,7 @@ impl StripMeter {
         self.peak = [0.0; 2];
         self.peaks.iter_mut().for_each(|p| *p = 0.0);
         self.gain_reduction_db = 0.0;
+        self.insert_gain_reduction_db = [0.0; INSERTS];
     }
 
     pub(crate) fn measure(&mut self, bufs: &[Vec<f32>], frames: usize, gr: f32) {

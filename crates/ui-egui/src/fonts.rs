@@ -166,6 +166,21 @@ fn han_before_hangul(language: &str) -> bool {
     language.split(['-', '_']).next() != Some("ko")
 }
 
+/// The type of Atelier's plugin faces (`panels/face.rs`): Barlow for labels and values, Marcellus for names and large
+/// readings. Both are under the OFL (`assets/fonts/OFL-Barlow.txt`, `OFL-Marcellus.txt`).
+const FACE_LABEL: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/fonts/Barlow-Medium.ttf"));
+const FACE_NAME: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/fonts/Marcellus-Regular.ttf"));
+
+/// Adds the faces' two families, each with the interface's own fonts behind it for the letters it lacks.
+fn add_faces(fonts: &mut FontDefinitions) {
+    let behind = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
+    for (family, bytes) in [(crate::panels::FACE_LABEL_FAMILY, FACE_LABEL), (crate::panels::FACE_NAME_FAMILY, FACE_NAME)] {
+        fonts.font_data.insert(family.into(), Arc::new(FontData::from_static(bytes)));
+        let stack = std::iter::once(family.to_string()).chain(behind.iter().cloned()).collect();
+        fonts.families.insert(FontFamily::Name(family.into()), stack);
+    }
+}
+
 /// The font set: egui's bundled defaults, the operating system's faces where present and when
 /// `system_fonts` is true, and (web only) the bundled Han face as the last fallback of every
 /// family. The interface language decides the order of the two CJK fallbacks.
@@ -213,6 +228,7 @@ pub fn definitions(system_fonts: bool) -> FontDefinitions {
         fonts.families.insert(FontFamily::Name("bold".into()), base);
         add_fallback(&mut fonts, "web-han", bundled_han());
     }
+    add_faces(&mut fonts);
     fonts
 }
 

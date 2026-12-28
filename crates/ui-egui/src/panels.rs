@@ -9,6 +9,8 @@ use soundcraft_model::{ClipId, SourceId};
 mod about;
 mod clips;
 mod color_palette;
+mod face;
+pub(crate) use face::{LABEL_FAMILY as FACE_LABEL_FAMILY, NAME_FAMILY as FACE_NAME_FAMILY, sizes as face_sizes};
 mod history;
 mod memory;
 mod plugin_view;

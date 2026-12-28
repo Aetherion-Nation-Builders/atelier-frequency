@@ -363,6 +363,8 @@ pub struct MeterDisplay {
     pub hold_age: [f32; soundcraft_mix::MAX_CHANNELS],
     pub clip: bool,
     pub gr: f32,
+    /// Each insert's gain reduction, dB, falling back as `gr` does.
+    pub insert_gr: [f32; soundcraft_mix::METERED_INSERTS],
     /// [`soundcraft_mix::PluginFailures::count`] as last seen.
     pub plugin_failures: u32,
 }
@@ -371,7 +373,7 @@ impl MeterDisplay {
     /// Whether any channel still shows a level or a peak hold, so the meter keeps falling (or its
     /// hold has yet to expire) and needs repainting.
     pub fn is_moving(&self) -> bool {
-        self.level.iter().chain(&self.hold).any(|v| *v > 0.0001)
+        self.level.iter().chain(&self.hold).any(|v| *v > 0.0001) || self.insert_gr.iter().any(|v| *v > 0.05)
     }
 }
 

@@ -48,14 +48,21 @@ pub(super) fn plugin_windows(app: &mut SoundApp, ctx: &egui::Context) {
         };
         let place = app.slot_place(at);
         let role = if reusable == Some(at) { Role::Reusable } else { Role::Kept };
+        // Atelier: a plugin with a face of its own (`face.rs`) shows that instead of the list.
+        let face = super::face::Face::of(&ins.plugin).filter(|_| !instrument);
         let role_name = crate::localization::text(if role == Role::Reusable { "reusable window" } else { "kept window" });
         let focus_into = app.ui.plugin_window_focus.into == Some(at);
         let mut open = true;
-        let mut window = egui::Window::new(format!("{place} · {} · {role_name}", info.name))
+        let title = format!("{place} · {} · {role_name}", info.name);
+        let title = if face.is_some() { super::face::Face::title(title) } else { title.into() };
+        let mut window = egui::Window::new(title)
             .id(window_id(at))
             .open(&mut open)
-            .default_width(if info.view().is_some() { 560.0 } else { 340.0 })
-            .default_pos(egui::pos2(ctx.content_rect().width() - 380.0, 120.0));
+            .default_width(face.map_or(if info.view().is_some() { 560.0 } else { 340.0 }, super::face::Face::width))
+            .default_pos(egui::pos2(ctx.content_rect().width() - face.map_or(380.0, |f| f.width() + 60.0), 120.0));
+        if let Some(face) = face {
+            window = face.window(window, ctx);
+        }
         // The reusable window now showing another plugin stays where it stood.
         if let Some((new, old)) = app.ui.plugin_window_focus.replaced
             && new == at
@@ -75,8 +82,11 @@ pub(super) fn plugin_windows(app: &mut SoundApp, ctx: &egui::Context) {
                 collapsing.store(ctx);
             }
         }
-        let shown = window.show(ctx, |ui| {
+        let body = |ui: &mut Ui| {
             ui.horizontal(|ui| {
+                if face.is_some() {
+                    super::face::nameplate(ui, info);
+                }
                 let mut kept = role == Role::Kept;
                 let toggle = ui
                     .checkbox(&mut kept, crate::localization::text("Keep this window"))
@@ -97,7 +107,8 @@ pub(super) fn plugin_windows(app: &mut SoundApp, ctx: &egui::Context) {
                 }
                 // Bypass and presets act on insert slots.
                 if !instrument {
-                    ui.label(egui::RichText::new(&ins.preset).color(Tokens::current().text_dim));
+                    let dim = face.map_or(Tokens::current().text_dim, super::face::Face::dim);
+                    ui.label(egui::RichText::new(&ins.preset).color(dim));
                     let label = crate::localization::text(if ins.bypass { "BYPASSED" } else { "Bypass" });
                     if ui.button(label).clicked() {
                         let _ = app.run("mix.insert_bypass", json!({"track": tid.0, "slot": slot}));
@@ -136,6 +147,10 @@ pub(super) fn plugin_windows(app: &mut SoundApp, ctx: &egui::Context) {
                 );
                 return;
             }
+            if let Some(face) = face {
+                super::face::show(app, ui, face, tid, slot, info, &ins);
+                return;
+            }
             if instrument && ins.plugin == crate::sampler_window::SAMPLER {
                 crate::sampler_window::sample_strip(app, ui, tid, &ins);
                 ui.add_space(4.0);
@@ -145,7 +160,7 @@ pub(super) fn plugin_windows(app: &mut SoundApp, ctx: &egui::Context) {
                 && let Some(soundcraft_dsp::PluginView::Eq(view)) = info.view()
             {
                 // The response with a node per band; the parameter list stays below it.
-                super::plugin_view::eq_view(app, ui, tid, slot, info, view, &ins);
+                super::plugin_view::eq_view(app, ui, tid, slot, info, view, &ins, super::plugin_view::GAIN_RANGE);
                 ui.add_space(4.0);
             }
             // The window's last refused entry, above the list so it shows wherever the list is
@@ -341,7 +356,8 @@ pub(super) fn plugin_windows(app: &mut SoundApp, ctx: &egui::Context) {
                     }
                 });
             });
-        });
+        };
+        let shown = if face.is_some() { super::face::Face::show(ctx, window, body) } else { window.show(ctx, body) };
         // Focus moved only if the window's body was drawn; otherwise the next frame tries again.
         let body_drawn = shown.as_ref().is_some_and(|w| w.inner.is_some());
         if let Some(w) = shown
@@ -397,7 +413,7 @@ pub(crate) fn plugin_window_has_keyboard(app: &SoundApp, ctx: &egui::Context) ->
 type Refusal = (u64, String, String);
 
 /// What a [`value_field`] did this pass.
-enum Entry {
+pub(super) enum Entry {
     /// Nothing was entered.
     None,
     /// A value was entered (typed, or stepped by an arrow or the wheel), held to the parameter's range.
@@ -412,17 +428,17 @@ enum Entry {
 
 /// Where a [`value_field`]'s gesture is this pass.
 #[derive(Clone, Copy)]
-struct Edges {
+pub(super) struct Edges {
     /// A gesture (a drag, or a typing run) began.
-    began: bool,
+    pub(super) began: bool,
     /// A gesture ended with its value kept.
-    committed: bool,
+    pub(super) committed: bool,
 }
 
 /// A parameter's value as a field that takes typed text, with or without its unit ("-6 dB", "2.5k"):
 /// Enter applies it and Escape leaves the value as it was. Text that is no value, blank text
 /// included, is refused and said so through the live region.
-fn value_field(ui: &mut Ui, name: &str, p: &soundcraft_dsp::ParamInfo, x: f32) -> (Entry, Edges) {
+pub(super) fn value_field(ui: &mut Ui, name: &str, p: &soundcraft_dsp::ParamInfo, x: f32) -> (Entry, Edges) {
     use craft_ui::contract::{Bind, Show as _};
     use soundcraft_dsp::Unit;
     let (unit, most, least) = match p.unit {

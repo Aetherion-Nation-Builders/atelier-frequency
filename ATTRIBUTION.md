@@ -21,7 +21,8 @@ are bundled.
 
 ## Fonts
 
-SoundCraft ships one font file, for the web build only. Everything else is the default fonts
+SoundCraft ships one font file, for the web build only, and Atelier Frequency adds two for its
+plugin faces (Barlow Medium and Marcellus, both OFL-1.1, unmodified). Everything else is the default fonts
 shipped inside the `egui` crate (Ubuntu-Light: Ubuntu Font Licence 1.0; Hack: MIT; Noto Emoji:
 OFL-1.1; emoji-icon-font: MIT) and, at runtime, the operating system's own UI fonts when available
 (never redistributed).
@@ -49,6 +50,10 @@ here. The subset uses default_fonts; the parent face uses monochrome_emoji_fonts
 | Path | Author | Source | License |
 |---|---|---|---|
 | `assets/fonts/NotoSansSC-SoundCraftSubset.ttf` | Google LLC / Noto Project Authors | Noto Sans SC variable font, subset to the UI glyph set and pinned at weight 400 (generated with fontTools by `docs/i18n/tools/subset_web_font.py`) | SIL Open Font License 1.1 (`assets/fonts/OFL.txt`) |
+| `assets/fonts/Barlow-Medium.ttf` | The Barlow Project Authors (Jeremy Tribby) | https://github.com/google/fonts/tree/d50d12f/ofl/barlow, unmodified | SIL Open Font License 1.1 (`assets/fonts/OFL-Barlow.txt`) |
+| `assets/fonts/OFL-Barlow.txt` | The Barlow Project Authors / SIL | SIL Open Font License 1.1 text | OFL-1.1 |
+| `assets/fonts/Marcellus-Regular.ttf` | Brian J. Bonislawsky DBA Astigmatic | https://github.com/google/fonts/tree/d50d12f/ofl/marcellus, unmodified | SIL Open Font License 1.1 (`assets/fonts/OFL-Marcellus.txt`) |
+| `assets/fonts/OFL-Marcellus.txt` | Brian J. Bonislawsky / SIL | SIL Open Font License 1.1 text | OFL-1.1 |
 | `assets/fonts/OFL.txt` | Noto Project Authors / SIL | SIL Open Font License 1.1 text | OFL-1.1 |
 | `assets/app-icon/icon.svg` | Aetherion Nation, for Atelier | original: the hidden sun behind a waveform, drawn as SVG (`assets/app-icon/README.md`) | MIT OR Apache-2.0 |
 | `packaging/macos/dmg/` (all files) | Atelier Frequency contributors (Aetherion Nation); layout and `generate.py` by @XusBadia (upstream) | original (Atelier Frequency's DMG window background, written by `atelier-background.py` from the app icon with text outlined from Archivo and Geist Mono, OFL-1.1; and the Finder layout; see `packaging/macos/dmg/README.md`) | MIT OR Apache-2.0 |

@@ -8,7 +8,7 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 
-use craft_audio::ui::response::{NodeOutput, PlotAxis, PlotCurve, PlotKind, PlotNode, ResponsePlot};
+use craft_audio::ui::response::{NodeOutput, PlotAxis, PlotCurve, PlotKind, PlotNode, ResponsePlot, ResponsePlotOutput};
 use craft_behavior::Mixed;
 use craft_ui::contract::{Bind, Show as _, Validity};
 use serde_json::{Map, Value, json};
@@ -18,7 +18,7 @@ use soundcraft_model::{Insert, TrackId};
 use super::{SoundApp, Ui};
 
 /// The gain axis of the response, in dB: the bands' gain range.
-const GAIN_RANGE: f64 = 24.0;
+pub(super) const GAIN_RANGE: f64 = 24.0;
 /// The distance between the gain axis's labelled lines, in dB.
 const GAIN_STEP: f64 = 6.0;
 /// The frequency range the curve is sampled over, in Hz: the plot's frequency axis.
@@ -33,8 +33,19 @@ const Q_PER_NOTCH: f32 = 1.122_462;
 type NodeValue = [Mixed<f64>; 2];
 
 /// The response plot of the equalizer in `slot` of track `tid`, with a node per band. A drag moves a
-/// band's frequency and gain, the wheel turns its Q, and a double click flips a band's switch.
-pub(super) fn eq_view(app: &mut SoundApp, ui: &mut Ui, tid: TrackId, slot: usize, info: &'static PluginInfo, view: &'static EqView, ins: &Insert) {
+/// band's frequency and gain, the wheel turns its Q, and a double click flips a band's switch. The gain axis runs
+/// `gain_range` dB each way. Returns what the plot and its nodes did, for a face drawn over it (`face/eq.rs`).
+#[expect(clippy::too_many_arguments, reason = "the insert's address, its plugin and how the plot stands")]
+pub(super) fn eq_view(
+    app: &mut SoundApp,
+    ui: &mut Ui,
+    tid: TrackId,
+    slot: usize,
+    info: &'static PluginInfo,
+    view: &'static EqView,
+    ins: &Insert,
+    gain_range: f64,
+) -> ResponsePlotOutput {
     let params: Vec<(&str, f32)> = ins.params.iter().map(|(k, v)| (k.as_str(), *v)).collect();
     let sample_rate = app.engine.session().sample_rate.as_f64() as f32;
     let value = |id: &str| params.iter().find(|(k, _)| *k == id).map(|(_, v)| *v).or_else(|| info.param(id).map(|p| p.default)).unwrap_or(0.0);
@@ -62,7 +73,7 @@ pub(super) fn eq_view(app: &mut SoundApp, ui: &mut Ui, tid: TrackId, slot: usize
         (view.response)(&params, &freqs, sample_rate)
     });
     let curve = PlotCurve::new(move |f| curve_at(&table, f), revision);
-    let shown = ResponsePlot::new(crate::localization::text("Frequency response"), PlotAxis::LogFrequency, -GAIN_RANGE..=GAIN_RANGE)
+    let shown = ResponsePlot::new(crate::localization::text("Frequency response"), PlotAxis::LogFrequency, -gain_range..=gain_range)
         .y_step(GAIN_STEP)
         .kind(PlotKind::Editor)
         .curve(curve)
@@ -85,6 +96,7 @@ pub(super) fn eq_view(app: &mut SoundApp, ui: &mut Ui, tid: TrackId, slot: usize
             app.engine.end_merge();
         }
     }
+    shown
 }
 
 /// The count of the wheel's runs over this equalizer's nodes: a run lasts while the pointer stays on
