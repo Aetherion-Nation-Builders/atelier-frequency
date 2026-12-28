@@ -85,18 +85,20 @@ where things are.
 - **Automation:** volume, pan, mute, send and every plugin parameter; Write, Touch, Latch and
   Trim passes recorded live from the faders; thin, glide, coalesce and convert to clip gain.
 - **Plugins:** 7-band and 1-band EQ, compressor/limiter, expander/gate, de-esser, maximizer,
-  channel strip, room and plate reverbs, mod delay, auto pan, chorus, flanger, phaser, ring
-  modulator, frequency shifter, saturator, lo-fi, rectifier, subharmonic, pitch shifter, time
-  shift, gain, trim, invert, DC removal, signal generator, dither, a subtractive synth, a drum
-  synth and a sampler (plays any WAV, AIFF, FLAC, MP3 or OGG across the keyboard), all original.
-  **CLAP plugins** load too. Any processor runs offline as AudioSuite, and user presets save
-  per plugin.
+  channel strip, room and plate reverbs, an IR reverb (convolution with an impulse response from an
+  audio file), mod delay, auto pan, chorus, flanger, phaser, ring modulator, frequency shifter,
+  saturator, lo-fi, rectifier, subharmonic, pitch shifter, time shift, gain, trim, invert, DC
+  removal, signal generator, dither, a subtractive synth, a drum synth and a sampler (plays any
+  WAV, AIFF, FLAC, MP3 or OGG across the keyboard), all original.
+  **CLAP plugins** load too. Any processor but the IR reverb runs offline as AudioSuite, and user
+  presets save per plugin.
 - **MIDI:** instrument and MIDI tracks, a piano-roll MIDI editor with a velocity lane, an event
   list, a score view, step input, quantize, transpose, real-time properties, Standard MIDI Files,
   and Audio-to-MIDI from a sung or played melody. MIDI keyboards play the instruments live and
   are recorded into MIDI clips ([how](docs/midi-input.md)).
 - **Recording:** punch in on a selection or on the fly, pre/post-roll, loop recording with a
-  playlist per take, input monitoring through the full channel strip, and autosave with recovery.
+  playlist per take, Cmd+. (Ctrl+.) to cancel a take while it records, input monitoring through
+  the full channel strip, and autosave with recovery.
 - **Time and tempo:** Bars|Beats, Min:Secs, Timecode (every rate, drop-frame included),
   Feet+Frames and Samples; tempo and meter maps with a tempo editor; linear, parabolic and
   S-curve tempo ramps; key signatures and detected chords; Beat Analysis and Identify Beat;
@@ -132,7 +134,8 @@ cd apps/soundcraft-web && trunk serve --release   # then open http://127.0.0.1:8
 Useful shortcuts: <kbd>Space</kbd> play/stop, <kbd>⌘</kbd><kbd>=</kbd> Mix/Edit,
 <kbd>F1</kbd>–<kbd>F4</kbd> edit modes, <kbd>F5</kbd>–<kbd>F9</kbd> tools, <kbd>⌘</kbd><kbd>6</kbd> Pencil, <kbd>⌘</kbd><kbd>E</kbd>
 separate, <kbd>⌘</kbd><kbd>D</kbd> duplicate, <kbd>Enter</kbd> new marker, <kbd>⌘</kbd><kbd>⇧</kbd><kbd>N</kbd>
-new tracks. **Setup › Keyboard Shortcuts** lists them all.
+new tracks. **Setup › Keyboard Shortcuts** lists every command and changes its keys: choose a
+command's keys, then press the new ones.
 
 In **New Tracks**, each row has its own count, format, type, Samples/Ticks timebase and name.
 Use **+** to add a row below or **−** to remove it; **Create** makes all rows in order, with one
@@ -143,6 +146,18 @@ On macOS, **⌘←/→** changes the active row's format, **⌘↑/↓** its typ
 and **⌥⌘↑/↓** its timebase. **⇧⌃⌘↓/↑** adds/removes the active row, also with **⌥**;
 **⇧⌘↓/↑** works too. Windows/Linux use **Ctrl** for **⌘**. The active row follows the
 field you click. A new row starts with its count focused and selected; Enter creates and Escape cancels.
+
+### Render a MIDI file to WAV
+
+1. Start with an empty session. Choose **File › Import › MIDI…** and open your `.mid` file.
+   SoundCraft creates instrument tracks with built-in synths. Play the session to check the sound.
+2. To capture a synth's release or an effect tail, use the **Selector** tool in the Edit window to
+   drag a time selection from the start to a point past the last note, leaving enough time for the
+   sound to decay. Without a time selection, the bounce ends with the session content.
+3. Choose **File › Bounce Mix…**, choose the output file with **Browse…**, then check that the format
+   is **WAV** and click **Bounce**.
+
+For use without the app window, see the [command-line example](docs/cli.md#render-a-midi-file-to-wav).
 
 ### MIDI keyboards
 
@@ -213,10 +228,11 @@ variables, man pages and completions), [`docs/control-protocol.md`](docs/control
 one's parameters and details, as JSON).
 
 Open **SoundCraft › Session Audio Health** to check loaded audio availability, sample-rate
-mismatches and clip source bounds across all playlists, including alternate takes. The report
-offers a refresh button and suggests how to resolve each issue. Scripts can obtain the same JSON
-report with `soundcraft-cli run --demo --cmd 'session.audio_health={}'`. This checks loaded media,
-not files on disk, signal levels, plugins or routing.
+mismatches, clip source bounds and clips whose track plays only some of their channels, across all
+playlists, including alternate takes. The report offers a refresh button and suggests how to
+resolve each issue. Scripts can obtain the same JSON report with
+`soundcraft-cli run --demo --cmd 'session.audio_health={}'`. This checks loaded media, not files on
+disk, signal levels, plugins or routing.
 
 ## How it's built
 
@@ -258,12 +274,15 @@ time. All these entries are covered by a test, placeholders match, keys are uniq
 `pt-BR` catalog is chosen automatically when `ui.language` is `pt-BR` (or "Portuguese (Brazil)")
 under `Setup › Appearance`. Engine errors keep their run-time values and a decimal comma in
 `pt-BR`. The remaining localization work is a native-speaker (human) review of wording plus CJK /
-Devanagari / Arabic font fallbacks and RTL layout — not new UI translation. The status, the stage
+Devanagari / Arabic font fallbacks and RTL layout — not new UI translation. A Finnish (`fi`) catalog
+covers most of the same strings (the rest show in English) and is checked by the same tests. The status, the stage
 and our effort estimates are in [`ROADMAP.md`](ROADMAP.md); the full assessment is in
 [`docs/target-app-parity.md`](docs/target-app-parity.md), the ranked list of what's missing in
 [`docs/gaps.md`](docs/gaps.md), and the menu-by-menu comparison in
 [`docs/parity-checklist.md`](docs/parity-checklist.md). Bug reports and wish lists are
-very welcome, in the issues or on Discord.
+very welcome, in the issues or on Discord. To help test recording, follow the steps in
+[`docs/recording-tests.md`](docs/recording-tests.md). To help test songs from other programs, see
+[`docs/exchange-tries`](docs/exchange-tries/README.md).
 
 ## License
 
