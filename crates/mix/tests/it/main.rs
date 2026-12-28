@@ -17,6 +17,8 @@ mod freeze;
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod hosted_plugin_automation;
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod insert_gain_reduction;
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod master_insert_latency;
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod midi_clip_start;

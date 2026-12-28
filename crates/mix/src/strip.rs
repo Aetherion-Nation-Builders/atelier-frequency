@@ -299,6 +299,8 @@ pub(crate) struct Strip {
     /// Reads the track's lanes at the time of the sound its fader gets in this block.
     pub(crate) clock: Clock,
     pub(crate) gr: f32,
+    /// Each insert's gain reduction in the last block, dB.
+    pub(crate) insert_gr: [f32; soundcraft_model::INSERT_SLOTS],
     /// The level the faders ended the previous block on, so a fader move between blocks ramps
     /// across the next block instead of stepping. `None` before the first block.
     pub(crate) fader_db: Option<FaderEnd>,
@@ -676,6 +678,7 @@ impl Strip {
             input_level: [0.0; MAX_CHANNELS],
             clock: Clock::from(0),
             gr: 0.0,
+            insert_gr: [0.0; soundcraft_model::INSERT_SLOTS],
             fader_db: None,
             send_faders: [None; SEND_SLOTS],
             clip_fx: HashMap::new(),
@@ -1186,6 +1189,7 @@ pub(crate) fn loudest(buf: &[Vec<f32>], frames: usize) -> f32 {
 fn run_inserts(t: &Track, strip: &mut Strip, blk: Block, transport: &Transport, input_age: SignalAge) {
     let frames = blk.frames;
     let mut gr = 0.0f32;
+    strip.insert_gr = [0.0; soundcraft_model::INSERT_SLOTS];
     let inst_latency = strip.instrument.as_ref().filter(|i| !i.failed).map_or(0, |i| i.plugin.latency());
     let mut latency = inst_latency;
     let mut send_age = input_age.delayed(inst_latency);
@@ -1204,6 +1208,9 @@ fn run_inserts(t: &Track, strip: &mut Strip, blk: Block, transport: &Transport, 
         }
         latency = latency.saturating_add(ran.latency);
         send_age = send_age.delayed(ran.latency);
+        if let Some(own) = strip.insert_gr.get_mut(i) {
+            *own = ran.gain_reduction_db;
+        }
         if gr == 0.0 {
             gr = ran.gain_reduction_db;
         }
@@ -1343,6 +1350,7 @@ pub(crate) fn process_strip(s: &Session, t: &Track, strip: &mut Strip, busses: &
         }
         monitor_input(t, strip, live, frames);
         strip.gr = 0.0;
+        strip.insert_gr = [0.0; soundcraft_model::INSERT_SLOTS];
         strip.listening = false;
         strip.heard = 0..0;
         note_insert_latency(t, strip, blk, SignalAge::Known(0));
@@ -1462,6 +1470,7 @@ fn play_frozen(t: &Track, strip: &mut Strip, pos: Samples, frames: usize) {
     strip.listening = false;
     strip.heard = 0..0;
     strip.gr = 0.0;
+    strip.insert_gr = [0.0; soundcraft_model::INSERT_SLOTS];
     strip.latency = 0;
     strip.input_age = strip.frozen_age.delayed(late);
     strip.send_pre_age = strip.input_age;

@@ -86,6 +86,11 @@ fn slider_params(plugin: &str) -> Vec<&'static ParamInfo> {
     soundcraft_dsp::plugin_info(plugin).unwrap().params.iter().filter(|p| p.choices.is_empty()).collect()
 }
 
+/// The log-taper Attack of `plugin`, and where it stands in the plugin's list of sliders.
+fn attack(plugin: &str) -> (usize, &'static ParamInfo) {
+    slider_params(plugin).into_iter().enumerate().find(|(_, p)| p.id == "attack" && p.taper == soundcraft_dsp::Taper::Log).unwrap()
+}
+
 fn insert_param(h: &Harness<'_, SoundApp>, track: TrackId, slot: usize, p: &ParamInfo) -> f64 {
     let tr = h.state().engine.session().track(track).unwrap();
     let ins = if slot == soundcraft_mix::INSTRUMENT_SLOT { tr.instrument.as_ref() } else { tr.mixer.inserts[slot].as_ref() };
@@ -163,14 +168,15 @@ fn toggle_ctrl_during_a_drag(h: &mut Harness<'_, SoundApp>, what: &str, rail: Re
 fn pressing_and_releasing_ctrl_during_a_drag_keeps_the_value_of_a_logarithmic_slider() {
     let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
     let kick = app.engine.session().track_by_name("Kick").unwrap().id;
+    // A plugin whose window lists its parameters: the compressor has a face with knobs.
+    app.run("mix.insert", json!({"track": kick.0, "slot": 1, "plugin": "expander_gate"})).unwrap();
     app.ui.plugin_windows = vec![(kick, 1)];
     let mut h = harness(app);
     let rails = window_sliders(&h, Id::unique(("plugin", kick.0, 1usize)));
-    let p = slider_params("compressor")[2];
-    assert_eq!(p.id, "attack");
+    let (i, p) = attack("expander_gate");
     let read = move |h: &Harness<'_, SoundApp>| f64::from(p.to_normalized(insert_param(h, kick, 1, p) as f32));
-    let plain = drag(&mut h, rails[2], 30.0, Modifiers::NONE, &read);
-    toggle_ctrl_during_a_drag(&mut h, p.name, rails[2], plain, &read);
+    let plain = drag(&mut h, rails[i], 30.0, Modifiers::NONE, &read);
+    toggle_ctrl_during_a_drag(&mut h, p.name, rails[i], plain, &read);
 }
 
 #[test]
@@ -196,14 +202,14 @@ fn pressing_and_releasing_ctrl_during_a_drag_keeps_a_whole_number_slider_whole()
 fn a_small_ctrl_drag_at_the_low_end_of_a_log_slider_moves_the_value() {
     let mut app = SoundApp::new(soundcraft_engine::demo::demo_engine(), None, Services::default());
     let kick = app.engine.session().track_by_name("Kick").unwrap().id;
-    let attack = slider_params("compressor")[2];
-    assert_eq!(attack.id, "attack");
+    let (i, attack) = attack("expander_gate");
+    app.run("mix.insert", json!({"track": kick.0, "slot": 1, "plugin": "expander_gate"})).unwrap();
     app.run("mix.insert_param", json!({"track": kick.0, "slot": 1, "param": "attack", "value": attack.min})).unwrap();
     app.engine.end_merge();
     app.ui.plugin_windows = vec![(kick, 1)];
     let mut h = harness(app);
     let rails = window_sliders(&h, Id::unique(("plugin", kick.0, 1usize)));
-    let from = rails[2].left_center() + vec2(1.0, 0.0);
+    let from = rails[i].left_center() + vec2(1.0, 0.0);
     hold(&mut h, Modifiers::COMMAND);
     move_to(&mut h, from);
     press(&mut h, from, true, Modifiers::COMMAND);

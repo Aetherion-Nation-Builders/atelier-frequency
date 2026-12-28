@@ -1,4 +1,5 @@
 use super::instances::PluginFailures;
+use soundcraft_model::INSERT_SLOTS;
 use soundcraft_time::Samples;
 
 /// Peak meter values for one strip (linear, per channel). [`MixEngine`] measures one block; a
@@ -12,6 +13,8 @@ pub struct StripMeter {
     pub peaks: Vec<f32>,
     /// Gain reduction of the first dynamics insert, dB.
     pub gain_reduction_db: f32,
+    /// Gain reduction of each insert, dB: 0 for one that takes none away.
+    pub insert_gain_reduction_db: [f32; INSERT_SLOTS],
     pub plugin_failures: PluginFailures,
     pub late: Late,
 }
@@ -38,6 +41,7 @@ impl StripMeter {
         self.peak = o.peak;
         self.peaks.clone_from(&o.peaks);
         self.gain_reduction_db = o.gain_reduction_db;
+        self.insert_gain_reduction_db = o.insert_gain_reduction_db;
         self.plugin_failures = o.plugin_failures;
         self.late = o.late;
     }
@@ -59,6 +63,9 @@ impl StripMeter {
             }
         }
         self.gain_reduction_db = max_level(self.gain_reduction_db, o.gain_reduction_db);
+        for (g, h) in self.insert_gain_reduction_db.iter_mut().zip(o.insert_gain_reduction_db) {
+            *g = max_level(*g, h);
+        }
         self.plugin_failures = o.plugin_failures;
         self.late = o.late;
     }
@@ -69,6 +76,7 @@ impl StripMeter {
         self.peak = [0.0; 2];
         self.peaks.iter_mut().for_each(|p| *p = 0.0);
         self.gain_reduction_db = 0.0;
+        self.insert_gain_reduction_db = [0.0; INSERT_SLOTS];
     }
 
     pub(crate) fn measure(&mut self, bufs: &[Vec<f32>], frames: usize, gr: f32) {
