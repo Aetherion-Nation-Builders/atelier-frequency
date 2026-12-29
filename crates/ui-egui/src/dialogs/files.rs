@@ -91,7 +91,7 @@ pub fn open_path(app: &mut SoundApp, path: &std::path::Path) {
         }
     };
     let lower = p.to_ascii_lowercase();
-    let r = if lower.ends_with(".scraft") {
+    let r = if lower.ends_with(".scraft") || soundcraft_engine::io::logic::is_logic_project(path) {
         run_or_ask(app, "session.open", json!({"path": p}))
     } else if lower.ends_with(".aaf") || lower.ends_with(".omf") {
         app.run("window.import_aaf", json!({"path": p}))

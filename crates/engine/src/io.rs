@@ -13,6 +13,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 mod bundle;
 mod import;
+pub mod logic;
 #[cfg(any(unix, windows))]
 pub(crate) fn relink_path(path: &Path) -> Result<&str> {
     import::Link::storable(path)
@@ -282,6 +283,17 @@ pub(crate) fn session_bytes_text(name: &str, bytes: &[u8]) -> Result<String> {
 pub fn file_found(path: impl AsRef<Path>) -> bool {
     let path = path.as_ref();
     crate::file_access::check_read(path).is_ok() && path.is_file()
+}
+
+/// The files called `name` in the folders inside `folder`, the one written last at the end. Only those the automation read
+/// root lets us see.
+fn files_in_folders(folder: &Path, name: &str) -> Result<Vec<PathBuf>> {
+    crate::file_access::check_read(folder).map_err(EngineError::Io)?;
+    let entries = std::fs::read_dir(folder).map_err(|err| EngineError::Io(format!("{}: {err}", folder.display())))?;
+    let files = entries.flatten().map(|e| e.path().join(name)).filter(|p| file_found(p));
+    let mut dated: Vec<_> = files.map(|p| (std::fs::metadata(&p).and_then(|m| m.modified()).ok(), p)).collect();
+    dated.sort();
+    Ok(dated.into_iter().map(|(_, p)| p).collect())
 }
 
 /// Whether `folder` can be listed and holds a file or folder other than the lock publishing a take

@@ -15,13 +15,17 @@ use std::collections::BTreeSet;
 pub fn specs() -> Vec<CommandSpec> {
     vec![
         cmd!(noundo "session.new", "New...", ["File"], Some("Cmd+N"), "{name?: 'Untitled', sample_rate?: 48000, bit_depth?: 24, template?: blank|demo|<path of a saved template> (a template keeps its tracks, routing and settings, but no clips, at its own sample rate: a different `sample_rate` is refused; it keeps its own bit depth unless `bit_depth` is given), replace?: false}", always, new_session),
-        cmd!(noundo "session.open", "Open Session...", ["File"], Some("Cmd+O"), "{path, replace?: false}", always, |e, p| {
+        cmd!(noundo "session.open", "Open Session...", ["File"], Some("Cmd+O"), "{path (a session, or a Logic Pro project (.logicx), which opens as a new session and is never written to: `report` says what it has that the session doesn't), replace?: false}", always, |e, p| {
             let path = str_param(p, "path").ok_or_else(|| bad("session.open", "`path` required"))?.to_string();
             // Root confinement first, so a path outside the read root is refused as such (craft-contrib automation roots).
             crate::file_access::check_read(&path).map_err(|err| bad("session.open", err))?;
             refuse_discarding(e, "session.open", p)?;
             let missing = crate::io::open_session(e, &path)?;
-            Ok(json!({"name": e.session().name, "tracks": e.session().tracks.len(), "missing": missing}))
+            let mut result = json!({"name": e.session().name, "tracks": e.session().tracks.len(), "missing": missing});
+            if crate::io::logic::is_logic_project(std::path::Path::new(&path)) {
+                result["report"] = json!(e.session().comments);
+            }
+            Ok(result)
         }),
         cmd!(noundo "session.close", "Close Session", ["File"], Some("Cmd+Shift+W"), "{replace?: false}", always, |e, p| {
             refuse_discarding(e, "session.close", p)?;

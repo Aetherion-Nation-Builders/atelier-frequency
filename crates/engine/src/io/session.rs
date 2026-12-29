@@ -401,8 +401,14 @@ pub(super) fn load_session(
     origin: Option<&Path>,
     progress: &OpenProgress,
 ) -> Result<LoadedSession> {
-    let text = read_session_text(path)?;
-    let mut s = Session::from_json(&text).map_err(|err| EngineError::Io(err.to_string()))?;
+    let (mut s, notes) = if super::logic::is_logic_project(path) {
+        // Nothing is kept in a folder of Logic Pro's, and overviews would be.
+        reader.overviews = None;
+        super::logic::read_project(path)?
+    } else {
+        let text = read_session_text(path)?;
+        (Session::from_json(&text).map_err(|err| EngineError::Io(err.to_string()))?, Vec::new())
+    };
     let mut missing = Vec::new();
     let samples: std::collections::HashSet<_> = s.tracks.iter().flat_map(crate::plugin_sources).collect();
     reader.rate = s.sample_rate.hz();
@@ -423,17 +429,21 @@ pub(super) fn load_session(
     }
     progress.check()?;
     missing.extend(relink_videos_saved_to(&mut s, links, origin));
-    s.folder = Some(path.parent().map(Path::to_path_buf).unwrap_or_default());
-    Ok(LoadedSession { session: s, path: path.to_path_buf(), missing })
+    // A Logic Pro project opens as a session that has no folder yet.
+    s.folder = (!super::logic::is_logic_project(path)).then(|| path.parent().map(Path::to_path_buf).unwrap_or_default());
+    Ok(LoadedSession { session: s, path: path.to_path_buf(), missing, notes })
 }
 
 /// Make a session [`load_session`] read the open one. Returns the media that couldn't be loaded.
 pub(super) fn install_session(e: &mut Engine, loaded: LoadedSession) -> Vec<String> {
-    let LoadedSession { session, path, missing } = loaded;
+    let LoadedSession { session, path, missing, notes } = loaded;
     e.replace_session(session);
     // Save writes back to `e.path`, which is text: a session at a name that isn't valid Unicode
     // opens as if never saved, rather than saving to a name with replacement characters.
-    e.path = path.to_str().map(str::to_owned);
+    // Neither does one read from a Logic Pro project, which is never written to: nothing holds it until it is saved.
+    e.path = path.to_str().filter(|_| !super::logic::is_logic_project(&path)).map(str::to_owned);
+    e.file_replaced = super::logic::is_logic_project(&path);
+    notes.into_iter().for_each(|n| e.message(n));
     for m in &missing {
         e.message(format!("missing media: {m}"));
     }
