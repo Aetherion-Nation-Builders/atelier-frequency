@@ -220,7 +220,7 @@ pub fn step(app: &mut SoundApp) {
         app.imports.aim_from(queued, app.doc_epoch);
         // The rest were for a session that didn't open. (One that waits for a crash notice hasn't failed: they wait
         // behind it.)
-        let session = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("scraft"));
+        let session = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("scraft")) || soundcraft_engine::io::logic::is_logic_project(&path);
         if session && app.plugin_crash_notices.is_empty() && !app.opening.pending() && !asking(app) && app.engine.session_serial() == open {
             return;
         }

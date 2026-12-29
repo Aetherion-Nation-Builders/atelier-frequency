@@ -845,6 +845,13 @@ impl Instance {
             }
             last = st;
         }
+        let mut inputs = ok;
+        if ok.is_none() && self.has_input {
+            last = self.initialize_mono_to_stereo(sample_rate);
+            if last == 0 {
+                (ok, inputs) = (Some(2), Some(1));
+            }
+        }
         let ch = ok.ok_or_else(|| format!("the unit accepts no 1/2/{want}-channel float format ({last})"))?;
         self.initialized = true;
         self.channels = ch;
@@ -854,11 +861,24 @@ impl Instance {
         // SAFETY: the callback only runs inside `AudioUnitRender`, which is not running now
         // (we hold `&mut self`), so this exclusive access does not alias.
         let input = unsafe { &mut *self.input };
-        input.bufs = if self.has_input { (0..ch).map(|_| vec![0.0; mf]).collect() } else { Vec::new() };
+        input.bufs = if self.has_input { (0..inputs.unwrap_or(ch)).map(|_| vec![0.0; mf]).collect() } else { Vec::new() };
         input.frames = 0;
         self.max_frames = mf;
         self.link.set_rate(Some(sample_rate));
         Ok(ch)
+    }
+
+    /// Initializes a unit that takes only mono in and gives stereo out, as many reverbs and doublers do. Returns 0, or
+    /// the error of the unit.
+    fn initialize_mono_to_stereo(&mut self, sample_rate: f64) -> OSStatus {
+        for (scope, channels) in [(SCOPE_OUTPUT, 2), (SCOPE_INPUT, 1)] {
+            let st = self.format(scope, sample_rate, channels);
+            if st != 0 {
+                return st;
+            }
+        }
+        // SAFETY: the unit is live and uninitialized.
+        unsafe { AudioUnitInitialize(self.unit) }
     }
 
     pub fn is_ready(&self) -> bool {

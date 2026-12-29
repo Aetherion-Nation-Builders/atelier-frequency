@@ -26,3 +26,7 @@ Turn one on from the Actions tab when it is wanted.
 the repository variable `ATELIER_RELEASE_PLATFORMS`; the DMG holds `Atelier Frequency.app` on a
 `Atelier Frequency` volume, with the Atelier background (`packaging/macos/dmg/`). When syncing, keep those
 lines of ours in `release.yml`, `packaging/macos/package.sh` and `packaging/macos/dmg/`.
+
+Opening Logic Pro projects is ours (`docs/logic-projects.md`). Nearly all of it is in files of its own; the lines in
+upstream's files are the call in `load_session` and `install_session`, the `.logicx` checks where a path is opened, the
+file dialog's filter, and the mono-in, stereo-out attempt in `crates/au-host/src/ffi.rs`.

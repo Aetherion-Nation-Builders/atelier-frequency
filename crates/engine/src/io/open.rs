@@ -91,6 +91,8 @@ pub struct LoadedSession {
     pub(super) session: Session,
     pub(super) path: PathBuf,
     pub(super) missing: Vec<String>,
+    /// What a Logic Pro project has that the session doesn't.
+    pub(super) notes: Vec<String>,
 }
 
 impl Engine {

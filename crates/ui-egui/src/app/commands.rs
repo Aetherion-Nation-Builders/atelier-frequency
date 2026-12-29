@@ -220,6 +220,10 @@ impl SoundApp {
         if let Some(missing) = result["missing"].as_array() {
             self.ui.say(crate::dialogs::opened(&self.engine.session().name, missing.len(), take_note));
         }
+        if result["report"].is_string() {
+            // What came of a Logic Pro project is in the session's comments: show them.
+            self.ui.show_metadata = true;
+        }
     }
 
     /// Say on the status line, and through its live region, why Consolidate did nothing when every

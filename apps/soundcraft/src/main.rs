@@ -297,7 +297,8 @@ fn open_dialog(name: &str, extensions: &[&str]) -> rfd::FileDialog {
 /// (`exts`, the caller's, for a plugin preset: they depend on the plugin's format).
 fn open_filter<'a>(purpose: &str, exts: &'a [&'a str]) -> (&'static str, &'a [&'a str]) {
     match purpose {
-        "session.open" | "session.new" | "file.import_session_data" => ("Atelier Frequency Session", &["scraft"]),
+        "session.open" => ("Atelier Frequency Session, Logic Pro Project", &["scraft", soundcraft_engine::io::logic::EXTENSION]),
+        "session.new" | "file.import_session_data" => ("Atelier Frequency Session", &["scraft"]),
         "file.import_aaf" => ("Session data (AAF, OMF)", &["aaf", "omf"]),
         "file.import_midi" => ("MIDI", &["mid", "midi", "smf"]),
         "file.import_video" => ("Video", &["mp4", "mov", "m4v", "mkv", "webm"]),
@@ -905,6 +906,7 @@ mod tests {
             assert_eq!(super::open_filter(id, &[]).1.contains(&"wav"), id == "file.import_audio", "{id}");
         }
         assert_eq!(super::open_filter("mix.load_plugin_preset", &["vstpreset"]).1, ["vstpreset"]);
+        assert!(super::open_filter("session.open", &[]).1.contains(&"logicx"));
     }
 
     /// Import and Export of a look are not menu commands, so the tests above and below don't reach them.
