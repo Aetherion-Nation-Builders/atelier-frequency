@@ -297,7 +297,7 @@ fn bpm(v: u32) -> Option<f64> {
 fn tempos(song: &[u8], list: &[u8]) -> Result<Vec<(i64, f64)>> {
     let first = long(song, 0x382).and_then(bpm).ok_or_else(|| invalid("the tempo of the Logic Pro project can't be read"))?;
     let mut out = vec![(0, first)];
-    for ev in list.chunks_exact(32).take_while(|ev| ev.first() == Some(&0x60)) {
+    for ev in list.as_chunks::<32>().0.iter().take_while(|ev| ev.first() == Some(&0x60)) {
         if let (Some(at), Some(bpm)) = (long(ev, 4), long(ev, 0x10).and_then(bpm)) {
             let tick = i64::from(at) - EVENT_ORIGIN;
             if tick <= 0 {
@@ -317,7 +317,7 @@ fn meters(list: &[u8]) -> Vec<(i64, u32, u32)> {
     };
     let (n, d) = read(list).unwrap_or((4, 4));
     let mut out = vec![(0, n, d)];
-    for ev in list.get(80..).unwrap_or_default().chunks_exact(48).take_while(|ev| ev.first() == Some(&0x30)) {
+    for ev in list.get(80..).unwrap_or_default().as_chunks::<48>().0.iter().take_while(|ev| ev.first() == Some(&0x30)) {
         if let (Some(at), Some((n, d))) = (long(ev, 4), read(ev)) {
             out.push(((i64::from(at) - EVENT_ORIGIN).max(0), n, d));
         }
@@ -334,7 +334,7 @@ fn markers(records: &[Record<'_>], lists: &HashMap<(u32, u16), &[u8]>) -> Vec<(i
     }
     let list = lists.get(&(ARRANGEMENT, 0x16)).copied().unwrap_or_default();
     let mut out = Vec::new();
-    for ev in list.chunks_exact(48).take_while(|ev| ev.first() == Some(&0x12)) {
+    for ev in list.as_chunks::<48>().0.iter().take_while(|ev| ev.first() == Some(&0x12)) {
         if let (Some(at), Some(link)) = (long(ev, 4), long(ev, 0x10)) {
             let number = out.len() + 1;
             // An unnamed marker is called by its place, which the name has a sign for.
@@ -609,7 +609,7 @@ impl<'a> Files<'a> {
 
 fn audio_file(p: &[u8]) -> Option<AudioFile> {
     let n = usize::from(word(p, 8)?);
-    let units: Vec<u16> = p.get(0xa..0xa + 2 * n)?.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).take_while(|c| *c != 0).collect();
+    let units: Vec<u16> = p.get(0xa..0xa + 2 * n)?.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).take_while(|c| *c != 0).collect();
     // The description of the audio is near the end, at a place that depends on nothing else known: look for its kind.
     let kinds: [&[u8; 4]; 4] = [b"EVAW", b"FFIA", b"ffac", b" A4M"];
     let from = 0xa + 2 * n;
@@ -729,7 +729,7 @@ fn automation(lists: &HashMap<(u32, u16), &[u8]>, placed: &HashMap<u32, usize>, 
         let Some(list) = (p.list != NONE).then(|| lists.get(&((p.list / 4) << 18, 0x17))).flatten() else { continue };
         let start = (p.position - REGION_ORIGIN) as f64;
         let mut others = HashSet::new();
-        for ev in list.chunks_exact(16).filter(|ev| ev.first() == Some(&0x50)) {
+        for ev in list.as_chunks::<16>().0.iter().filter(|ev| ev.first() == Some(&0x50)) {
             count += 1;
             if count > MAX_POINTS {
                 return Err(ImportError(format!("the Logic Pro project has more than {MAX_POINTS} automation points")));
